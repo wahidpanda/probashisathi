@@ -24,7 +24,7 @@ def _post_tg(payload: dict, monkeypatch):
     return sent
 
 
-def test_login_command_not_agent(monkeypatch):
+def test_login_command_not_agent(monkeypatch, telegram_sqlite_db):
     sent = _post_tg(
         {
             "update_id": 1,
