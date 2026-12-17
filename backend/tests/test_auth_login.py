@@ -48,3 +48,21 @@ def test_telegram_uid_login_flow():
     assert linked is not None
     assert linked.telegram_id == "tg-999"
     assert linked.display_name == "Wahid"
+
+
+def test_telegram_uid_relink_clears_previous_account():
+    db = _session()
+    data_a = auth_service.request_magic_link(db, "first@example.com")
+    user_a = auth_service.verify_magic_link(db, "first@example.com", code=data_a["login_code"])
+    user_a.telegram_id = "tg-424242"
+    db.commit()
+
+    data_b = auth_service.request_magic_link(db, "second@example.com")
+    user_b = auth_service.verify_magic_link(db, "second@example.com", code=data_b["login_code"])
+    auth_service.start_telegram_uid_login(db, "tg-424242", "second@example.com")
+    linked = auth_service.complete_telegram_uid_login(db, "tg-424242", user_b.public_uid)
+    assert linked is not None
+    assert linked.id == user_b.id
+    db.refresh(user_a)
+    assert user_a.telegram_id is None
+    assert linked.telegram_id == "tg-424242"

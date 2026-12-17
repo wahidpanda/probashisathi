@@ -151,6 +151,16 @@ def create_telegram_link_code(db: Session, user: User) -> str:
     return code
 
 
+def _claim_telegram_id(db: Session, user: User, telegram_id: str) -> None:
+    """Assign telegram_id; clear any other row first so unique constraint cannot fail on flush."""
+    others = db.query(User).filter(User.telegram_id == telegram_id, User.id != user.id).all()
+    for other in others:
+        other.telegram_id = None
+    if others:
+        db.flush()
+    user.telegram_id = telegram_id
+
+
 def start_telegram_uid_login(db: Session, telegram_id: str, email: str) -> User | None:
     """Worker must already exist from web login (has public_uid)."""
     email = email.strip().lower()
@@ -180,10 +190,7 @@ def complete_telegram_uid_login(
     user = db.query(User).filter(User.email == pending.email, User.public_uid == uid).first()
     if not user:
         return None
-    other = db.query(User).filter(User.telegram_id == telegram_id, User.id != user.id).first()
-    if other:
-        other.telegram_id = None
-    user.telegram_id = telegram_id
+    _claim_telegram_id(db, user, telegram_id)
     if display_name:
         user.display_name = display_name[:128]
     db.delete(pending)
@@ -204,7 +211,7 @@ def link_telegram(db: Session, code: str, telegram_id: str) -> User | None:
     user = db.get(User, row.user_id)
     if not user:
         return None
-    user.telegram_id = telegram_id
+    _claim_telegram_id(db, user, telegram_id)
     db.delete(row)
     db.commit()
     return user
