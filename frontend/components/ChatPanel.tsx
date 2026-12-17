@@ -53,6 +53,7 @@ export function ChatPanel({ intent }: { intent?: string }) {
     setInput("");
     setMessages((m) => [...m, { role: "user", text }]);
     setLoading(true);
+    setMessages((m) => [...m, { role: "assistant", text: isBn ? "চিন্তা করছি…" : "Thinking…" }]);
     try {
       const res = await api<{
         response_bn: string;
@@ -63,20 +64,26 @@ export function ChatPanel({ intent }: { intent?: string }) {
         body: JSON.stringify({ text, intent, session }),
       });
       setSession(res.session || null);
-      setMessages((m) => [
-        ...m,
-        { role: "assistant", text: res.response_bn, refs: res.law_references || undefined },
-      ]);
+      setMessages((m) => {
+        const trimmed = m.slice(0, -1);
+        return [
+          ...trimmed,
+          { role: "assistant", text: res.response_bn, refs: res.law_references || undefined },
+        ];
+      });
     } catch {
-      setMessages((m) => [
-        ...m,
-        {
-          role: "assistant",
-          text: isBn
-            ? "লগইন প্রয়োজন বা সার্ভার অফলাইন। /login থেকে ইমেইল ম্যাজিক লিংক নিন।"
-            : "Login required or server offline. Use /login for magic link.",
-        },
-      ]);
+      setMessages((m) => {
+        const trimmed = m.slice(0, -1);
+        return [
+          ...trimmed,
+          {
+            role: "assistant",
+            text: isBn
+              ? "লগইন প্রয়োজন বা সার্ভার অফলাইন। /login থেকে ইমেইল ম্যাজিক লিংক নিন।"
+              : "Login required or server offline. Use /login for magic link.",
+          },
+        ];
+      });
     } finally {
       setLoading(false);
     }

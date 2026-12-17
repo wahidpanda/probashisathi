@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useLocale } from "@/components/LocaleProvider";
+import { NgoAnalytics } from "@/components/NgoAnalytics";
 
 type Metrics = {
   workers: number;
@@ -13,6 +14,11 @@ type Metrics = {
   critical_violations: number;
   chat_messages_7d: number;
   complaints_by_status: Record<string, number>;
+  complaints_pending: number;
+  complaints_approved: number;
+  complaints_resolved: number;
+  complaints_open_red: number;
+  violations_resolved: number;
 };
 
 type WorkerCase = {
@@ -64,12 +70,18 @@ export default function NgoPage() {
   const [detail, setDetail] = useState<CaseDetail | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [acting, setActing] = useState(false);
 
   const loadAll = useCallback(async () => {
-    const dash = await api<{ metrics: Metrics }>("/ngo/dashboard");
+    const [dash, caseRows, complaintRows] = await Promise.all([
+      api<{ metrics: Metrics }>("/ngo/dashboard"),
+      api<WorkerCase[]>("/ngo/cases"),
+      api<ComplaintCard[]>("/ngo/complaints"),
+    ]);
     setMetrics(dash.metrics);
-    setCases(await api("/ngo/cases"));
-    setComplaints(await api("/ngo/complaints"));
+    setCases(caseRows);
+    setComplaints(complaintRows);
     setAuthed(true);
   }, []);
 
@@ -94,21 +106,32 @@ export default function NgoPage() {
   }
 
   async function openWorker(workerId: string) {
-    setDetail(await api(`/ngo/cases/${workerId}`));
-    setNote("");
+    setDetailLoading(true);
+    setDetail(null);
+    try {
+      setDetail(await api(`/ngo/cases/${workerId}`));
+      setNote("");
+    } finally {
+      setDetailLoading(false);
+    }
   }
 
   async function actOnComplaint(id: string, approve: boolean, submit: boolean) {
-    await api(`/ngo/complaints/${id}/review`, {
-      method: "POST",
-      body: JSON.stringify({ approve, submit, note: note || null }),
-    });
-    await loadAll();
-    if (detail) {
-      const w = detail.worker.id;
-      setDetail(await api(`/ngo/cases/${w}`));
+    setActing(true);
+    try {
+      await api(`/ngo/complaints/${id}/review`, {
+        method: "POST",
+        body: JSON.stringify({ approve, submit, note: note || null }),
+      });
+      await loadAll();
+      if (detail) {
+        const w = detail.worker.id;
+        setDetail(await api(`/ngo/cases/${w}`));
+      }
+      setNote("");
+    } finally {
+      setActing(false);
     }
-    setNote("");
   }
 
   if (!authed) {
@@ -168,26 +191,18 @@ export default function NgoPage() {
       </header>
 
       {metrics && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {[
-            [metrics.workers, isBn ? "কর্মী" : "Workers", "emerald"],
-            [metrics.open_complaints, isBn ? "খোলা অভিযোগ" : "Open complaints", "sky"],
-            [metrics.open_violations, isBn ? "লঙ্ঘন" : "Violations", "amber"],
-            [metrics.critical_violations, isBn ? "জরুরি" : "Critical", "rose"],
-            [metrics.chat_messages_7d, isBn ? "চ্যাট (৭ দিন)" : "Chat (7d)", "violet"],
-          ].map(([val, label], i) => (
-            <motion.div
-              key={String(label)}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.04 }}
-              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/80"
-            >
-              <p className="text-2xl font-bold text-emerald-800 dark:text-emerald-300">{val}</p>
-              <p className="text-xs text-slate-500">{label}</p>
-            </motion.div>
-          ))}
-        </div>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-4">
+          <motion.div
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex flex-wrap gap-3"
+          >
+            <MiniStat label={isBn ? "কর্মী" : "Workers"} value={metrics.workers} />
+            <MiniStat label={isBn ? "চ্যাট ৭দিন" : "Chat 7d"} value={metrics.chat_messages_7d} />
+            <MiniStat label={isBn ? "জরুরি" : "Critical"} value={metrics.critical_violations} />
+          </motion.div>
+          <NgoAnalytics metrics={metrics} isBn={isBn} />
+        </motion.div>
       )}
 
       <div className="flex gap-2 border-b border-slate-200 dark:border-white/10">
@@ -207,8 +222,8 @@ export default function NgoPage() {
         </button>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-5">
-        <div className="space-y-3 lg:col-span-3">
+      <div className={`grid gap-6 ${detail || detailLoading ? "lg:grid-cols-12" : "lg:grid-cols-1"}`}>
+        <div className={`space-y-3 ${detail || detailLoading ? "lg:col-span-4" : ""}`}>
           {tab === "complaints" &&
             complaints.map((c, i) => (
               <motion.article
@@ -250,62 +265,101 @@ export default function NgoPage() {
             ))}
         </div>
 
-        <aside className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-slate-950/50 lg:col-span-2">
-          {!detail ? (
-            <p className="text-sm text-slate-500">
-              {isBn ? "বাম থেকে কেস বেছে নিন — চ্যাট ও অভিযোগ দেখুন।" : "Select a case to view chat and complaints."}
-            </p>
-          ) : (
-            <div className="space-y-4">
-              <h2 className="font-semibold text-emerald-900 dark:text-emerald-200">
-                {detail.worker.public_uid} · {detail.worker.display_name || "—"}
-              </h2>
-              <section>
-                <h3 className="text-xs font-medium uppercase text-slate-500">{isBn ? "সাম্প্রতিক চ্যাট" : "Recent chat"}</h3>
-                <ul className="mt-2 max-h-40 space-y-2 overflow-y-auto text-xs">
-                  {detail.recent_chat.map((m, idx) => (
-                    <li key={idx} className={m.role === "user" ? "text-right" : "text-left"}>
-                      <span className="inline-block rounded bg-white px-2 py-1 dark:bg-slate-800">{m.content}</span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-              <section>
-                <h3 className="text-xs font-medium uppercase text-slate-500">{isBn ? "অভিযোগ" : "Complaints"}</h3>
-                {detail.complaints.map((c) => (
-                  <div key={c.id} className="mt-2 rounded-lg border bg-white p-3 dark:bg-slate-900">
-                    <StatusBadge status={c.status} />
-                    <p className="mt-2 max-h-24 overflow-y-auto whitespace-pre-wrap text-xs">{c.draft_md}</p>
-                    <textarea
-                      className="mt-2 w-full rounded border p-2 text-xs dark:border-white/10 dark:bg-slate-950"
-                      rows={2}
-                      placeholder={isBn ? "এনজিও নোট / অ্যাকশন" : "NGO note"}
-                      value={note}
-                      onChange={(e) => setNote(e.target.value)}
-                    />
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        className="rounded bg-emerald-700 px-2 py-1 text-xs text-white"
-                        onClick={() => actOnComplaint(c.id, true, false)}
-                      >
-                        {isBn ? "অনুমোদন" : "Approve"}
-                      </button>
-                      <button
-                        type="button"
-                        className="rounded bg-sky-700 px-2 py-1 text-xs text-white"
-                        onClick={() => actOnComplaint(c.id, false, true)}
-                      >
-                        {isBn ? "জমা দিন" : "Submit"}
-                      </button>
+        {(detail || detailLoading) && (
+          <aside className="min-h-[420px] rounded-2xl border border-emerald-200/80 bg-gradient-to-b from-emerald-50/80 to-white p-5 shadow-lg dark:border-emerald-900/50 dark:from-emerald-950/30 dark:to-slate-950 lg:col-span-8">
+            {detailLoading && (
+              <p className="animate-pulse text-sm text-slate-500">{isBn ? "লোড হচ্ছে…" : "Loading case…"}</p>
+            )}
+            {detail && !detailLoading && (
+              <div className="space-y-5">
+                <h2 className="text-lg font-bold text-emerald-900 dark:text-emerald-100">
+                  {detail.worker.public_uid} · {detail.worker.display_name || "—"}
+                </h2>
+                <section>
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    {isBn ? "সাম্প্রতিক চ্যাট" : "Recent chat"}
+                  </h3>
+                  <ul className="mt-3 max-h-[min(50vh,420px)] space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-white/10 dark:bg-slate-900">
+                    {detail.recent_chat.length === 0 && (
+                      <li className="text-xs text-slate-400">{isBn ? "কোনো চ্যাট নেই" : "No messages yet"}</li>
+                    )}
+                    {detail.recent_chat.map((m, idx) => (
+                      <li key={idx} className={m.role === "user" ? "text-right" : "text-left"}>
+                        <span
+                          className={`inline-block max-w-[90%] rounded-lg px-3 py-2 ${
+                            m.role === "user"
+                              ? "bg-emerald-100 text-emerald-950 dark:bg-emerald-900/60"
+                              : "bg-slate-100 dark:bg-slate-800"
+                          }`}
+                        >
+                          {m.content}
+                        </span>
+                        <p className="mt-0.5 text-[10px] text-slate-400">
+                          {m.channel} · {new Date(m.at).toLocaleString()}
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+                <section>
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    {isBn ? "অভিযোগ ও অ্যাকশন" : "Complaints & actions"}
+                  </h3>
+                  {detail.complaints.map((c) => (
+                    <div
+                      key={c.id}
+                      className={`mt-3 rounded-xl border p-4 ${
+                        c.status === "submitted"
+                          ? "border-emerald-300 bg-emerald-50/50 dark:border-emerald-800"
+                          : "border-red-200 bg-red-50/20 dark:border-red-900/40"
+                      }`}
+                    >
+                      <StatusBadge status={c.status} />
+                      <p className="mt-3 max-h-48 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed">
+                        {c.draft_md}
+                      </p>
+                      <textarea
+                        className="mt-3 w-full rounded-lg border p-2 text-sm dark:border-white/10 dark:bg-slate-950"
+                        rows={3}
+                        placeholder={isBn ? "এনজিও নোট / অ্যাকশন" : "NGO note"}
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                      />
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={acting}
+                          className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+                          onClick={() => actOnComplaint(c.id, true, false)}
+                        >
+                          {isBn ? "অনুমোদন" : "Approve"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={acting}
+                          className="rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
+                          onClick={() => actOnComplaint(c.id, false, true)}
+                        >
+                          {isBn ? "জমা দিন" : "Submit"}
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </section>
-            </div>
-          )}
-        </aside>
+                  ))}
+                </section>
+              </div>
+            )}
+          </aside>
+        )}
       </div>
+    </div>
+  );
+}
+
+function MiniStat({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 dark:border-white/10 dark:bg-slate-900/80">
+      <p className="text-xl font-bold tabular-nums text-emerald-800">{value}</p>
+      <p className="text-[10px] text-slate-500">{label}</p>
     </div>
   );
 }
@@ -313,9 +367,9 @@ export default function NgoPage() {
 function StatusBadge({ status }: { status: string }) {
   const colors: Record<string, string> = {
     draft: "bg-slate-200 text-slate-800",
-    pending_review: "bg-amber-100 text-amber-900",
-    approved: "bg-emerald-100 text-emerald-900",
-    submitted: "bg-sky-100 text-sky-900",
+    pending_review: "bg-red-100 text-red-800",
+    approved: "bg-orange-100 text-orange-900",
+    submitted: "bg-emerald-100 text-emerald-900",
   };
   return (
     <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase ${colors[status] || "bg-slate-100"}`}>

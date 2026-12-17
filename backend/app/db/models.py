@@ -175,6 +175,7 @@ class Complaint(Base):
     deadlines: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     ngo_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     action_log: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    meta: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 

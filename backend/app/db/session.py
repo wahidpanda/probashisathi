@@ -65,6 +65,7 @@ def _ensure_login_columns() -> None:
         "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS ngo_notes TEXT",
         "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS action_log JSONB",
         "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()",
+        "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS meta JSONB",
     ]
     try:
         with engine.begin() as conn:

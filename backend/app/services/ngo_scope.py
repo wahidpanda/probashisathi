@@ -48,6 +48,11 @@ def dashboard_metrics(db: Session, ngo_id: str) -> dict:
             "critical_violations": 0,
             "chat_messages_7d": 0,
             "complaints_by_status": {},
+            "complaints_pending": 0,
+            "complaints_approved": 0,
+            "complaints_resolved": 0,
+            "complaints_open_red": 0,
+            "violations_resolved": 0,
         }
 
     open_c = (
@@ -84,11 +89,27 @@ def dashboard_metrics(db: Session, ngo_id: str) -> dict:
         st = row[0].value if hasattr(row[0], "value") else str(row[0])
         by_status[st] = row[1]
 
+    pending = by_status.get("draft", 0) + by_status.get("pending_review", 0)
+    resolved = by_status.get("submitted", 0)
+    approved = by_status.get("approved", 0)
+    open_red = pending + approved
+
     return {
         "workers": len(workers),
         "open_complaints": open_c,
         "open_violations": len(viols),
         "critical_violations": sum(1 for v in viols if v.severity in ("critical", "high")),
+        "violations_resolved": (
+            db.query(Violation)
+            .filter(Violation.worker_id.in_(wids), Violation.status == ViolationStatus.resolved)
+            .count()
+            if wids
+            else 0
+        ),
         "chat_messages_7d": chat_7d,
         "complaints_by_status": by_status,
+        "complaints_pending": pending,
+        "complaints_approved": approved,
+        "complaints_resolved": resolved,
+        "complaints_open_red": open_red,
     }
