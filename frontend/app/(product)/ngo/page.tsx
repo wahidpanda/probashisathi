@@ -1,64 +1,325 @@
 "use client";
 
-import { api } from "@/lib/api";
-import { useEffect, useState } from "react";
+import { api, getToken } from "@/lib/api";
+import Link from "next/link";
+import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { useLocale } from "@/components/LocaleProvider";
 
+type Metrics = {
+  workers: number;
+  open_complaints: number;
+  open_violations: number;
+  critical_violations: number;
+  chat_messages_7d: number;
+  complaints_by_status: Record<string, number>;
+};
+
+type WorkerCase = {
+  worker_id: string;
+  public_uid: string | null;
+  display_name: string | null;
+  email_masked: string | null;
+  destination?: string;
+  severity: string;
+  open_violations: number;
+  open_complaints: number;
+  uploads: number;
+  telegram_linked: boolean;
+};
+
+type ComplaintCard = {
+  id: string;
+  worker_id: string;
+  public_uid: string | null;
+  display_name: string | null;
+  status: string;
+  preview: string;
+  ngo_notes: string | null;
+  created_at: string;
+};
+
+type CaseDetail = {
+  worker: {
+    id: string;
+    public_uid: string | null;
+    display_name: string | null;
+    destination?: string;
+  };
+  complaints: { id: string; status: string; draft_md: string | null; ngo_notes: string | null }[];
+  violations: { id: string; rule_id: string; severity: string; status: string }[];
+  recent_chat: { role: string; content: string; channel: string; at: string }[];
+};
+
 export default function NgoPage() {
-  const { t, locale } = useLocale();
-  const [cases, setCases] = useState<{ worker_id: string; destination?: string; severity: string; open_violations: number }[]>([]);
+  const { locale } = useLocale();
+  const isBn = locale === "bn";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [authed, setAuthed] = useState(false);
+  const [tab, setTab] = useState<"workers" | "complaints">("complaints");
+  const [metrics, setMetrics] = useState<Metrics | null>(null);
+  const [cases, setCases] = useState<WorkerCase[]>([]);
+  const [complaints, setComplaints] = useState<ComplaintCard[]>([]);
+  const [detail, setDetail] = useState<CaseDetail | null>(null);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
 
-  async function login() {
-    const res = await api<{ access_token: string }>("/auth/ngo/login", {
-      method: "POST",
-      body: JSON.stringify({ email, password }),
-    });
-    localStorage.setItem("access_token", res.access_token);
-    load();
-  }
-
-  async function load() {
+  const loadAll = useCallback(async () => {
+    const dash = await api<{ metrics: Metrics }>("/ngo/dashboard");
+    setMetrics(dash.metrics);
     setCases(await api("/ngo/cases"));
-  }
-
-  useEffect(() => {
-    load().catch(() => setCases([]));
+    setComplaints(await api("/ngo/complaints"));
+    setAuthed(true);
   }, []);
 
+  useEffect(() => {
+    if (getToken()) {
+      loadAll().catch(() => setAuthed(false));
+    }
+  }, [loadAll]);
+
+  async function login() {
+    setError("");
+    try {
+      const res = await api<{ access_token: string }>("/auth/ngo/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+      localStorage.setItem("access_token", res.access_token);
+      await loadAll();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async function openWorker(workerId: string) {
+    setDetail(await api(`/ngo/cases/${workerId}`));
+    setNote("");
+  }
+
+  async function actOnComplaint(id: string, approve: boolean, submit: boolean) {
+    await api(`/ngo/complaints/${id}/review`, {
+      method: "POST",
+      body: JSON.stringify({ approve, submit, note: note || null }),
+    });
+    await loadAll();
+    if (detail) {
+      const w = detail.worker.id;
+      setDetail(await api(`/ngo/cases/${w}`));
+    }
+    setNote("");
+  }
+
+  if (!authed) {
+    return (
+      <div className="mx-auto max-w-md space-y-6">
+        <h1 className="text-2xl font-bold text-emerald-950">{isBn ? "এনজিও পোর্টাল" : "NGO portal"}</h1>
+        <p className="text-sm text-slate-600">
+          {isBn ? "আপনার নিবন্ধিত কর্মী, অভিযোগ ও কার্যক্রম এখানে দেখুন।" : "Workers, complaints, and actions for your NGO."}
+        </p>
+        {error && <p className="text-sm text-red-600">{error}</p>}
+        <div className="space-y-3 rounded-2xl border bg-white p-4 shadow-lg dark:border-white/10 dark:bg-slate-900/80">
+          <input
+            className="w-full rounded-xl border p-3 text-sm dark:border-white/10 dark:bg-slate-950"
+            placeholder={isBn ? "এনজিও ইমেইল" : "NGO email"}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <input
+            className="w-full rounded-xl border p-3 text-sm dark:border-white/10 dark:bg-slate-950"
+            type="password"
+            placeholder={isBn ? "পাসওয়ার্ড" : "Password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <button type="button" className="w-full rounded-xl bg-slate-900 py-3 text-sm font-semibold text-white" onClick={login}>
+            {isBn ? "লগইন" : "Log in"}
+          </button>
+        </div>
+        <Link href="/ngo/register" className="block text-center text-sm text-emerald-700 underline">
+          {isBn ? "নতুন এনজিও নিবন্ধন" : "Register new NGO"}
+        </Link>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-emerald-950">{t.ngoDashboard}</h1>
-      <motion.div
-        className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-lg"
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <input className="rounded-xl border border-slate-200 p-3 text-sm" placeholder={locale === "bn" ? "এনজিও ইমেইল" : "NGO email"} value={email} onChange={(e) => setEmail(e.target.value)} />
-        <input className="rounded-xl border border-slate-200 p-3 text-sm" type="password" placeholder={locale === "bn" ? "পাসওয়ার্ড" : "Password"} value={password} onChange={(e) => setPassword(e.target.value)} />
-        <button type="button" className="rounded-xl bg-slate-900 py-3 text-sm font-semibold text-white" onClick={login}>
-          {locale === "bn" ? "এনজিও লগইন" : "NGO login"}
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-emerald-950 dark:text-emerald-100">
+            {isBn ? "এনজিও ড্যাশবোর্ড" : "NGO dashboard"}
+          </h1>
+          <p className="text-sm text-slate-500">
+            {isBn ? "ইউজার-ভিত্তিক কেস, অভিযোগ কার্ড, অ্যানালিটিক্স" : "Per-user cases, complaint cards, analytics"}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="text-sm text-slate-600 underline"
+          onClick={() => {
+            localStorage.removeItem("access_token");
+            setAuthed(false);
+          }}
+        >
+          {isBn ? "লগআউট" : "Log out"}
         </button>
-      </motion.div>
-      <ul className="space-y-3">
-        {cases.map((c, i) => (
-          <motion.li
-            key={c.worker_id}
-            className="rounded-2xl border border-emerald-100 bg-white p-4 text-sm shadow-md"
-            initial={{ opacity: 0, x: -8 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: i * 0.05 }}
-          >
-            <span className="font-medium text-emerald-900">{c.worker_id}</span>
-            <span className="text-slate-600"> · {c.destination || "—"} · {c.severity}</span>
-            <span className="mt-1 block text-xs text-slate-500">
-              {locale === "bn" ? "খোলা লঙ্ঘন" : "Open violations"}: {c.open_violations}
-            </span>
-          </motion.li>
-        ))}
-      </ul>
+      </header>
+
+      {metrics && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {[
+            [metrics.workers, isBn ? "কর্মী" : "Workers", "emerald"],
+            [metrics.open_complaints, isBn ? "খোলা অভিযোগ" : "Open complaints", "sky"],
+            [metrics.open_violations, isBn ? "লঙ্ঘন" : "Violations", "amber"],
+            [metrics.critical_violations, isBn ? "জরুরি" : "Critical", "rose"],
+            [metrics.chat_messages_7d, isBn ? "চ্যাট (৭ দিন)" : "Chat (7d)", "violet"],
+          ].map(([val, label], i) => (
+            <motion.div
+              key={String(label)}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.04 }}
+              className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-slate-900/80"
+            >
+              <p className="text-2xl font-bold text-emerald-800 dark:text-emerald-300">{val}</p>
+              <p className="text-xs text-slate-500">{label}</p>
+            </motion.div>
+          ))}
+        </div>
+      )}
+
+      <div className="flex gap-2 border-b border-slate-200 dark:border-white/10">
+        <button
+          type="button"
+          onClick={() => setTab("complaints")}
+          className={`px-4 py-2 text-sm font-medium ${tab === "complaints" ? "border-b-2 border-emerald-600 text-emerald-800" : "text-slate-500"}`}
+        >
+          {isBn ? "অভিযোগ কার্ড" : "Complaint cards"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("workers")}
+          className={`px-4 py-2 text-sm font-medium ${tab === "workers" ? "border-b-2 border-emerald-600 text-emerald-800" : "text-slate-500"}`}
+        >
+          {isBn ? "কর্মী তালিকা" : "Workers"}
+        </button>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-5">
+        <div className="space-y-3 lg:col-span-3">
+          {tab === "complaints" &&
+            complaints.map((c, i) => (
+              <motion.article
+                key={c.id}
+                initial={{ opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.03 }}
+                className="cursor-pointer rounded-2xl border border-slate-200 bg-white p-4 shadow-md dark:border-white/10 dark:bg-slate-900/80"
+                onClick={() => openWorker(c.worker_id)}
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-sm font-semibold text-emerald-800">{c.public_uid || "—"}</span>
+                  <StatusBadge status={c.status} />
+                </div>
+                <p className="mt-1 text-xs text-slate-500">{c.display_name || c.public_uid}</p>
+                <p className="mt-2 line-clamp-3 text-sm text-slate-700 dark:text-slate-200">{c.preview || "—"}</p>
+                <p className="mt-2 text-[10px] text-slate-400">{new Date(c.created_at).toLocaleString()}</p>
+              </motion.article>
+            ))}
+
+          {tab === "workers" &&
+            cases.map((c, i) => (
+              <motion.button
+                key={c.worker_id}
+                type="button"
+                initial={{ opacity: 0, x: -8 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: i * 0.03 }}
+                className="w-full rounded-2xl border border-emerald-100 bg-white p-4 text-left text-sm shadow-md dark:border-emerald-900 dark:bg-slate-900/80"
+                onClick={() => openWorker(c.worker_id)}
+              >
+                <span className="font-mono font-medium text-emerald-900">{c.public_uid}</span>
+                <span className="text-slate-600"> · {c.display_name || c.email_masked}</span>
+                <span className="mt-1 block text-xs text-slate-500">
+                  {c.destination || "—"} · {c.severity} · {isBn ? "অভিযোগ" : "complaints"}: {c.open_complaints} ·{" "}
+                  {isBn ? "ফাইল" : "files"}: {c.uploads}
+                </span>
+              </motion.button>
+            ))}
+        </div>
+
+        <aside className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-slate-950/50 lg:col-span-2">
+          {!detail ? (
+            <p className="text-sm text-slate-500">
+              {isBn ? "বাম থেকে কেস বেছে নিন — চ্যাট ও অভিযোগ দেখুন।" : "Select a case to view chat and complaints."}
+            </p>
+          ) : (
+            <div className="space-y-4">
+              <h2 className="font-semibold text-emerald-900 dark:text-emerald-200">
+                {detail.worker.public_uid} · {detail.worker.display_name || "—"}
+              </h2>
+              <section>
+                <h3 className="text-xs font-medium uppercase text-slate-500">{isBn ? "সাম্প্রতিক চ্যাট" : "Recent chat"}</h3>
+                <ul className="mt-2 max-h-40 space-y-2 overflow-y-auto text-xs">
+                  {detail.recent_chat.map((m, idx) => (
+                    <li key={idx} className={m.role === "user" ? "text-right" : "text-left"}>
+                      <span className="inline-block rounded bg-white px-2 py-1 dark:bg-slate-800">{m.content}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <section>
+                <h3 className="text-xs font-medium uppercase text-slate-500">{isBn ? "অভিযোগ" : "Complaints"}</h3>
+                {detail.complaints.map((c) => (
+                  <div key={c.id} className="mt-2 rounded-lg border bg-white p-3 dark:bg-slate-900">
+                    <StatusBadge status={c.status} />
+                    <p className="mt-2 max-h-24 overflow-y-auto whitespace-pre-wrap text-xs">{c.draft_md}</p>
+                    <textarea
+                      className="mt-2 w-full rounded border p-2 text-xs dark:border-white/10 dark:bg-slate-950"
+                      rows={2}
+                      placeholder={isBn ? "এনজিও নোট / অ্যাকশন" : "NGO note"}
+                      value={note}
+                      onChange={(e) => setNote(e.target.value)}
+                    />
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="rounded bg-emerald-700 px-2 py-1 text-xs text-white"
+                        onClick={() => actOnComplaint(c.id, true, false)}
+                      >
+                        {isBn ? "অনুমোদন" : "Approve"}
+                      </button>
+                      <button
+                        type="button"
+                        className="rounded bg-sky-700 px-2 py-1 text-xs text-white"
+                        onClick={() => actOnComplaint(c.id, false, true)}
+                      >
+                        {isBn ? "জমা দিন" : "Submit"}
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </section>
+            </div>
+          )}
+        </aside>
+      </div>
     </div>
+  );
+}
+
+function StatusBadge({ status }: { status: string }) {
+  const colors: Record<string, string> = {
+    draft: "bg-slate-200 text-slate-800",
+    pending_review: "bg-amber-100 text-amber-900",
+    approved: "bg-emerald-100 text-emerald-900",
+    submitted: "bg-sky-100 text-sky-900",
+  };
+  return (
+    <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase ${colors[status] || "bg-slate-100"}`}>
+      {status.replace("_", " ")}
+    </span>
   );
 }

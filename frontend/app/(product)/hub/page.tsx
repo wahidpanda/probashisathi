@@ -13,7 +13,13 @@ export default function HubPage() {
   const hasSession = useClientSession();
 
   useEffect(() => {
-    if (getToken()) fetchMe().then(setMe);
+    if (!getToken()) return;
+    fetchMe().then((user) => {
+      setMe(user);
+      if (user?.needs_ngo_selection) {
+        window.location.href = "/onboarding/ngo";
+      }
+    });
   }, [hasSession]);
 
   const links = [
@@ -29,6 +35,12 @@ export default function HubPage() {
       label: hasSession ? (locale === "bn" ? "অ্যাকাউন্ট" : "Account") : t.login,
       desc: me?.public_uid ? me.public_uid : locale === "bn" ? "ম্যাজিক লিংক" : "Magic link",
       grad: "from-emerald-700 to-emerald-900",
+    },
+    {
+      href: "/ngo",
+      label: locale === "bn" ? "এনজিও পোর্টাল" : "NGO portal",
+      desc: locale === "bn" ? "কেস ও অভিযোগ" : "Cases & complaints",
+      grad: "from-slate-700 to-slate-900",
     },
   ];
 

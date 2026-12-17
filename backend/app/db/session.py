@@ -42,6 +42,15 @@ def init_db() -> None:
             logger.warning("pgvector extension skipped (run supabase/setup.sql if needed): %s", e)
     Base.metadata.create_all(bind=engine)
     _ensure_login_columns()
+    from app.services.ngo_seed import seed_ngo_organizations
+
+    db = SessionLocal()
+    try:
+        seed_ngo_organizations(db)
+    except Exception as e:
+        logger.warning("NGO seed skipped: %s", e)
+    finally:
+        db.close()
 
 
 def _ensure_login_columns() -> None:
@@ -52,6 +61,10 @@ def _ensure_login_columns() -> None:
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name VARCHAR(128)",
         "CREATE UNIQUE INDEX IF NOT EXISTS ix_users_public_uid ON users (public_uid) WHERE public_uid IS NOT NULL",
         "ALTER TABLE telegram_login_pending ADD COLUMN IF NOT EXISTS step VARCHAR(32) DEFAULT 'awaiting_email'",
+        "ALTER TABLE users ADD COLUMN IF NOT EXISTS ngo_organization_id VARCHAR(36)",
+        "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS ngo_notes TEXT",
+        "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS action_log JSONB",
+        "ALTER TABLE complaints ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW()",
     ]
     try:
         with engine.begin() as conn:

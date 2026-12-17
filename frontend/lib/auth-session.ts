@@ -18,6 +18,10 @@ export type UserMe = {
   telegram_linked: boolean;
   language: string;
   telegram_bot_username: string | null;
+  role: string;
+  ngo_organization_id: string | null;
+  ngo_name: string | null;
+  needs_ngo_selection: boolean;
 };
 
 export function logout() {

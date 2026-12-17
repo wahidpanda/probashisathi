@@ -11,7 +11,8 @@ from passlib.context import CryptContext
 from sqlalchemy.orm import Session
 
 from app.config import get_settings
-from app.db.models import TelegramLinkCode, TelegramLoginPending, User, UserRole, WorkerProfile
+from app.db.models import NgoOrganization, TelegramLinkCode, TelegramLoginPending, User, UserRole, WorkerProfile
+from app.services.ngo_seed import slugify
 from app.services.crypto import random_token, sha256_hex
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
@@ -129,6 +130,49 @@ def register_ngo(db: Session, email: str, password: str) -> User:
     db.add(user)
     db.commit()
     db.refresh(user)
+    return user
+
+
+def register_ngo_organization(
+    db: Session, *, organization_name: str, email: str, password: str, description: str | None = None
+) -> tuple[NgoOrganization, User]:
+    slug = slugify(organization_name)
+    if db.query(NgoOrganization).filter(NgoOrganization.slug == slug).first():
+        base = slug
+        slug = f"{base}-{secrets.randbelow(9999):04d}"
+    org = NgoOrganization(
+        name=organization_name.strip(),
+        slug=slug,
+        description=description,
+        contact_email=email.strip().lower(),
+        active=True,
+    )
+    db.add(org)
+    db.flush()
+    user = User(
+        email=email.strip().lower(),
+        role=UserRole.ngo,
+        password_hash=hash_password(password),
+        ngo_organization_id=org.id,
+        consent_at=_utcnow(),
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(org)
+    db.refresh(user)
+    return org, user
+
+
+def assign_worker_ngo(db: Session, user: User, ngo_id: str) -> User:
+    if user.role != UserRole.worker:
+        raise ValueError("Only workers select an NGO")
+    org = db.get(NgoOrganization, ngo_id)
+    if not org or not org.active:
+        raise ValueError("NGO not found")
+    user.ngo_organization_id = ngo_id
+    db.commit()
+    db.refresh(user)
+    ensure_worker_profile(db, user)
     return user
 
 

@@ -33,6 +33,20 @@ class ComplaintStatus(str, enum.Enum):
     submitted = "submitted"
 
 
+class NgoOrganization(Base):
+    __tablename__ = "ngo_organizations"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    name: Mapped[str] = mapped_column(String(255), unique=True)
+    slug: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    description: Mapped[str | None] = mapped_column(Text, nullable=True)
+    contact_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+    members: Mapped[list["User"]] = relationship(back_populates="ngo_organization")
+
+
 class User(Base):
     __tablename__ = "users"
 
@@ -42,6 +56,9 @@ class User(Base):
     email: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
     phone_hash: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     telegram_id: Mapped[str | None] = mapped_column(String(32), unique=True, nullable=True)
+    ngo_organization_id: Mapped[str | None] = mapped_column(
+        ForeignKey("ngo_organizations.id"), nullable=True, index=True
+    )
     role: Mapped[UserRole] = mapped_column(Enum(UserRole), default=UserRole.worker)
     language: Mapped[str] = mapped_column(String(8), default="bn")
     consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -51,6 +68,7 @@ class User(Base):
     password_hash: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
+    ngo_organization: Mapped["NgoOrganization | None"] = relationship(back_populates="members")
     worker_profile: Mapped["WorkerProfile | None"] = relationship(back_populates="user")
     audit_logs: Mapped[list["AuditLog"]] = relationship(back_populates="actor")
     chat_messages: Mapped[list["ChatMessage"]] = relationship(back_populates="user")
@@ -155,7 +173,10 @@ class Complaint(Base):
     status: Mapped[ComplaintStatus] = mapped_column(Enum(ComplaintStatus), default=ComplaintStatus.draft)
     reviewer_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     deadlines: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    ngo_notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    action_log: Mapped[list | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
     worker: Mapped[WorkerProfile] = relationship(back_populates="complaints")
 

@@ -80,11 +80,20 @@ export default function LoginPage() {
     }
   }, [loggedIn]);
 
-  async function finishLogin(res: { access_token: string; public_uid?: string }) {
+  async function finishLogin(res: {
+    access_token: string;
+    public_uid?: string;
+    needs_ngo_selection?: boolean;
+  }) {
     localStorage.setItem("access_token", res.access_token);
     if (res.public_uid) setPublicUid(res.public_uid);
     setLoggedIn(true);
     setHasSession(true);
+    if (res.needs_ngo_selection) {
+      router.push("/onboarding/ngo");
+      return;
+    }
+    router.push("/hub");
   }
 
   async function requestLink() {

@@ -1,20 +1,86 @@
-from typing import Annotated
+from datetime import datetime, timezone
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_roles
-from app.db.models import Complaint, ComplaintStatus, User, UserRole, Violation, ViolationStatus, WorkerProfile
+from app.api.deps import get_current_user, require_roles
+from app.db.models import (
+    AuditLog,
+    ChatMessage,
+    Complaint,
+    ComplaintStatus,
+    EvidenceFile,
+    User,
+    UserRole,
+    Violation,
+    ViolationStatus,
+    WorkerProfile,
+)
 from app.db.session import get_db
 from app.services.auth import log_audit
+from app.services.ngo_scope import (
+    dashboard_metrics,
+    ngo_id_for_staff,
+    worker_profiles_for_ngo,
+    worker_user_map,
+)
 
 router = APIRouter()
 
 
-class ComplaintReview(BaseModel):
-    draft_md: str | None = None
+def _resolve_ngo_id(user: User) -> str | None:
+    if user.role == UserRole.admin:
+        return user.ngo_organization_id
+    return ngo_id_for_staff(user)
+
+
+def _require_ngo_scope(user: User) -> str:
+    ngo_id = _resolve_ngo_id(user)
+    if not ngo_id:
+        raise HTTPException(400, "NGO account is not linked to an organization")
+    return ngo_id
+
+
+class ComplaintAction(BaseModel):
     approve: bool = False
+    submit: bool = False
+    draft_md: str | None = None
+    note: str | None = None
+
+
+class ViolationAction(BaseModel):
+    status: str
+    note: str | None = None
+
+
+@router.get("/dashboard")
+def ngo_dashboard(
+    user: Annotated[User, Depends(require_roles(UserRole.ngo, UserRole.admin))],
+    db: Annotated[Session, Depends(get_db)],
+):
+    ngo_id = _require_ngo_scope(user)
+    metrics = dashboard_metrics(db, ngo_id)
+    recent_logs = (
+        db.query(AuditLog)
+        .order_by(AuditLog.created_at.desc())
+        .limit(15)
+        .all()
+    )
+    return {
+        "ngo_id": ngo_id,
+        "metrics": metrics,
+        "recent_activity": [
+            {
+                "action": a.action,
+                "target": a.target,
+                "created_at": a.created_at.isoformat(),
+            }
+            for a in recent_logs
+        ],
+    }
 
 
 @router.get("/cases")
@@ -22,18 +88,87 @@ def ngo_cases(
     user: Annotated[User, Depends(require_roles(UserRole.ngo, UserRole.admin))],
     db: Annotated[Session, Depends(get_db)],
 ):
-    workers = db.query(WorkerProfile).all()
+    ngo_id = _require_ngo_scope(user)
+    workers = worker_profiles_for_ngo(db, ngo_id)
+    users = worker_user_map(db, workers)
     out = []
     for w in workers:
+        u = users.get(w.user_id)
         viols = (
             db.query(Violation)
             .filter(Violation.worker_id == w.id, Violation.status != ViolationStatus.resolved)
             .all()
         )
         severity = max((v.severity for v in viols), default="info")
-        out.append({"worker_id": w.id, "destination": w.destination_country, "severity": severity, "open_violations": len(viols)})
+        complaints_open = (
+            db.query(Complaint)
+            .filter(
+                Complaint.worker_id == w.id,
+                Complaint.status.in_(
+                    [ComplaintStatus.draft, ComplaintStatus.pending_review, ComplaintStatus.approved]
+                ),
+            )
+            .count()
+        )
+        uploads = db.query(EvidenceFile).filter(EvidenceFile.worker_id == w.id).count()
+        out.append(
+            {
+                "worker_id": w.id,
+                "user_id": w.user_id,
+                "public_uid": u.public_uid if u else None,
+                "display_name": u.display_name if u else None,
+                "email_masked": _mask_email(u.email) if u and u.email else None,
+                "destination": w.destination_country,
+                "severity": severity,
+                "open_violations": len(viols),
+                "open_complaints": complaints_open,
+                "uploads": uploads,
+                "telegram_linked": bool(u and u.telegram_id),
+            }
+        )
     out.sort(key=lambda x: {"critical": 0, "high": 1, "medium": 2}.get(x["severity"], 9))
     return out
+
+
+@router.get("/complaints")
+def ngo_complaints(
+    user: Annotated[User, Depends(require_roles(UserRole.ngo, UserRole.admin))],
+    db: Annotated[Session, Depends(get_db)],
+):
+    ngo_id = _require_ngo_scope(user)
+    workers = worker_profiles_for_ngo(db, ngo_id)
+    wids = [w.id for w in workers]
+    users = worker_user_map(db, workers)
+    by_worker = {w.id: w for w in workers}
+    if not wids:
+        return []
+    rows = (
+        db.query(Complaint)
+        .filter(Complaint.worker_id.in_(wids))
+        .order_by(Complaint.created_at.desc())
+        .limit(100)
+        .all()
+    )
+    cards = []
+    for c in rows:
+        w = by_worker.get(c.worker_id)
+        u = users.get(w.user_id) if w else None
+        preview = (c.draft_md or "")[:280]
+        cards.append(
+            {
+                "id": c.id,
+                "worker_id": c.worker_id,
+                "public_uid": u.public_uid if u else None,
+                "display_name": u.display_name if u else None,
+                "status": c.status.value,
+                "channel": c.channel,
+                "preview": preview,
+                "ngo_notes": c.ngo_notes,
+                "created_at": c.created_at.isoformat(),
+                "updated_at": c.updated_at.isoformat() if c.updated_at else None,
+            }
+        )
+    return cards
 
 
 @router.get("/cases/{worker_id}")
@@ -42,30 +177,134 @@ def ngo_case_detail(
     user: Annotated[User, Depends(require_roles(UserRole.ngo, UserRole.admin))],
     db: Annotated[Session, Depends(get_db)],
 ):
+    ngo_id = _require_ngo_scope(user)
+    wp = db.get(WorkerProfile, worker_id)
+    if not wp:
+        raise HTTPException(404, "Worker not found")
+    wuser = db.get(User, wp.user_id)
+    if not wuser or wuser.ngo_organization_id != ngo_id:
+        raise HTTPException(404, "Worker not in your NGO")
+
     log_audit(db, user.id, "view_case", worker_id)
     viols = db.query(Violation).filter(Violation.worker_id == worker_id).all()
     complaints = db.query(Complaint).filter(Complaint.worker_id == worker_id).all()
+    uploads = db.query(EvidenceFile).filter(EvidenceFile.worker_id == worker_id).all()
+    chat_count = db.query(func.count(ChatMessage.id)).filter(ChatMessage.user_id == wp.user_id).scalar() or 0
+    recent_chat = (
+        db.query(ChatMessage)
+        .filter(ChatMessage.user_id == wp.user_id)
+        .order_by(ChatMessage.created_at.desc())
+        .limit(10)
+        .all()
+    )[::-1]
+
     return {
-        "violations": [{"rule_id": v.rule_id, "severity": v.severity} for v in viols],
-        "complaints": [{"id": c.id, "status": c.status.value, "draft_md": c.draft_md} for c in complaints],
+        "worker": {
+            "id": wp.id,
+            "public_uid": wuser.public_uid,
+            "email_masked": _mask_email(wuser.email),
+            "display_name": wuser.display_name,
+            "destination": wp.destination_country,
+            "telegram_linked": bool(wuser.telegram_id),
+        },
+        "violations": [
+            {"id": v.id, "rule_id": v.rule_id, "severity": v.severity, "status": v.status.value}
+            for v in viols
+        ],
+        "complaints": [
+            {
+                "id": c.id,
+                "status": c.status.value,
+                "draft_md": c.draft_md,
+                "ngo_notes": c.ngo_notes,
+                "action_log": c.action_log,
+                "created_at": c.created_at.isoformat(),
+            }
+            for c in complaints
+        ],
+        "uploads": [{"id": e.id, "file_type": e.file_type, "created_at": e.created_at.isoformat()} for e in uploads],
+        "chat_summary": {"total_messages": chat_count},
+        "recent_chat": [
+            {"role": m.role, "content": m.content[:500], "channel": m.channel, "at": m.created_at.isoformat()}
+            for m in recent_chat
+        ],
     }
 
 
 @router.post("/complaints/{complaint_id}/review")
 def review_complaint(
     complaint_id: str,
-    body: ComplaintReview,
+    body: ComplaintAction,
     user: Annotated[User, Depends(require_roles(UserRole.ngo, UserRole.admin))],
     db: Annotated[Session, Depends(get_db)],
 ):
+    ngo_id = _require_ngo_scope(user)
     c = db.get(Complaint, complaint_id)
     if not c:
-        return {"error": "not found"}
+        raise HTTPException(404, "Complaint not found")
+    wp = db.get(WorkerProfile, c.worker_id)
+    wuser = db.get(User, wp.user_id) if wp else None
+    if not wuser or wuser.ngo_organization_id != ngo_id:
+        raise HTTPException(403, "Complaint not in your NGO")
+
+    log = list(c.action_log or [])
     if body.draft_md is not None:
         c.draft_md = body.draft_md
+        log.append(_log_entry(user.id, "edit_draft", body.note))
+    if body.note:
+        c.ngo_notes = body.note
     if body.approve:
         c.status = ComplaintStatus.approved
         c.reviewer_id = user.id
+        log.append(_log_entry(user.id, "approved", body.note))
+    if body.submit:
+        c.status = ComplaintStatus.submitted
+        c.reviewer_id = user.id
+        log.append(_log_entry(user.id, "submitted", body.note))
+    c.action_log = log
+    c.updated_at = datetime.now(timezone.utc)
     db.commit()
     log_audit(db, user.id, "review_complaint", complaint_id)
     return {"status": c.status.value}
+
+
+@router.post("/violations/{violation_id}/action")
+def violation_action(
+    violation_id: str,
+    body: ViolationAction,
+    user: Annotated[User, Depends(require_roles(UserRole.ngo, UserRole.admin))],
+    db: Annotated[Session, Depends(get_db)],
+):
+    ngo_id = _require_ngo_scope(user)
+    v = db.get(Violation, violation_id)
+    if not v:
+        raise HTTPException(404, "Not found")
+    wp = db.get(WorkerProfile, v.worker_id)
+    wuser = db.get(User, wp.user_id) if wp else None
+    if not wuser or wuser.ngo_organization_id != ngo_id:
+        raise HTTPException(403, "Forbidden")
+    try:
+        v.status = ViolationStatus(body.status)
+    except ValueError as e:
+        raise HTTPException(400, "Invalid status") from e
+    db.commit()
+    log_audit(db, user.id, "violation_action", violation_id, {"status": body.status, "note": body.note})
+    return {"status": v.status.value}
+
+
+def _mask_email(email: str | None) -> str | None:
+    if not email or "@" not in email:
+        return email
+    local, domain = email.split("@", 1)
+    if len(local) <= 2:
+        return f"*@{domain}"
+    return f"{local[0]}***{local[-1]}@{domain}"
+
+
+def _log_entry(actor_id: str, action: str, note: str | None) -> dict[str, Any]:
+    return {
+        "at": datetime.now(timezone.utc).isoformat(),
+        "actor_id": actor_id,
+        "action": action,
+        "note": note,
+    }

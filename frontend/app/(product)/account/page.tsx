@@ -71,6 +71,11 @@ export default function AccountPage() {
           {me.public_uid}
         </p>
         <p className="mt-3 text-sm text-slate-600">{me.email}</p>
+        {me.ngo_name && (
+          <p className="mt-2 text-sm text-emerald-800 dark:text-emerald-300">
+            {isBn ? "এনজিও" : "NGO"}: <span className="font-medium">{me.ngo_name}</span>
+          </p>
+        )}
         {me.display_name && <p className="text-sm text-slate-600">{me.display_name}</p>}
         <p className="mt-2 text-xs text-slate-500">
           Telegram:{" "}
