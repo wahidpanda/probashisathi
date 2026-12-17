@@ -6,8 +6,12 @@ Set-Location $Root
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) {
   Write-Error "Install GitHub CLI: winget install GitHub.cli"
 }
-gh auth status 2>$null | Out-Null
-if ($LASTEXITCODE -ne 0) {
+$loggedIn = $false
+try {
+  gh auth status *> $null
+  if ($LASTEXITCODE -eq 0) { $loggedIn = $true }
+} catch { }
+if (-not $loggedIn) {
   Write-Host "Log in to GitHub (browser opens):" -ForegroundColor Yellow
   gh auth login -h github.com -p https -w
 }
