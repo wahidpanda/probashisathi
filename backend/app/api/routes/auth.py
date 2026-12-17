@@ -8,6 +8,7 @@ from app.api.deps import get_current_user
 from app.db.models import User
 from app.db.session import get_db
 from app.services import auth as auth_service
+from app.services.account_delete import delete_user_account
 
 router = APIRouter()
 
@@ -61,6 +62,7 @@ class UserMeResponse(BaseModel):
     display_name: str | None
     telegram_linked: bool
     language: str
+    telegram_bot_username: str | None = None
 
 
 @router.post("/magic-link", response_model=MagicLinkResponse)
@@ -86,7 +88,10 @@ def verify(body: MagicLinkVerify, db: Annotated[Session, Depends(get_db)]):
 
 @router.get("/me", response_model=UserMeResponse)
 def me(user: Annotated[User, Depends(get_current_user)], db: Annotated[Session, Depends(get_db)]):
+    from app.config import get_settings
+
     auth_service.ensure_public_uid(db, user)
+    settings = get_settings()
     return UserMeResponse(
         id=user.id,
         email=user.email,
@@ -94,7 +99,14 @@ def me(user: Annotated[User, Depends(get_current_user)], db: Annotated[Session, 
         display_name=user.display_name,
         telegram_linked=bool(user.telegram_id),
         language=user.language,
+        telegram_bot_username=settings.telegram_bot_username or None,
     )
+
+
+@router.delete("/me")
+def delete_me(user: Annotated[User, Depends(get_current_user)], db: Annotated[Session, Depends(get_db)]):
+    delete_user_account(db, user)
+    return {"deleted": True}
 
 
 @router.post("/ngo/register")

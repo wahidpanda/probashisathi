@@ -85,14 +85,25 @@ class LLMProvider:
                 return llm
         return None
 
-    def invoke(self, system: str, user: str, *, redact: bool = True) -> str:
+    def invoke(self, system: str, user: str, *, redact: bool = True, fast: bool = False) -> str:
         user_text = redact_pii(user) if redact else user
         messages = [SystemMessage(content=system), HumanMessage(content=user_text)]
         last_err: Exception | None = None
-        for name in self._resolve_order():
+        order = self._resolve_order()
+        if fast and self.settings.openrouter_api_key and "openrouter" in order:
+            order = ["openrouter"] + [x for x in order if x != "openrouter"]
+        for name in order:
             llm = self._get(name)
             if llm is None:
                 continue
+            if fast and name == "openrouter" and self.settings.openrouter_model_fast:
+                llm = ChatOpenAI(
+                    model=self.settings.openrouter_model_fast,
+                    api_key=self.settings.openrouter_api_key,
+                    base_url=self.settings.openrouter_base_url,
+                    temperature=0.2,
+                    default_headers={"X-Title": "ProbashiSathi"},
+                )
             try:
                 resp = llm.invoke(messages)
                 return str(resp.content)

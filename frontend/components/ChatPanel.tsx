@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { useLocale } from "@/components/LocaleProvider";
+import { getToken } from "@/lib/api";
 
 type Msg = {
   role: "user" | "assistant";
@@ -17,6 +18,34 @@ export function ChatPanel({ intent }: { intent?: string }) {
   const [input, setInput] = useState("");
   const [session, setSession] = useState<Record<string, unknown> | null>(null);
   const [loading, setLoading] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(true);
+
+  useEffect(() => {
+    if (!getToken()) {
+      setHistoryLoading(false);
+      return;
+    }
+    api<{
+      messages: {
+        role: string;
+        content: string;
+        law_references?: { id: string; source?: string; title?: string }[];
+      }[];
+      session?: Record<string, unknown>;
+    }>("/chat/history")
+      .then((data) => {
+        setMessages(
+          data.messages.map((m) => ({
+            role: m.role as "user" | "assistant",
+            text: m.content,
+            refs: m.law_references,
+          }))
+        );
+        if (data.session) setSession(data.session);
+      })
+      .catch(() => {})
+      .finally(() => setHistoryLoading(false));
+  }, []);
 
   async function send() {
     if (!input.trim()) return;
@@ -56,6 +85,9 @@ export function ChatPanel({ intent }: { intent?: string }) {
   return (
     <div className="flex flex-col gap-4">
       <div className="min-h-[240px] space-y-3 rounded-xl border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-slate-900/80">
+        {historyLoading && (
+          <p className="text-center text-sm text-slate-500">{isBn ? "ইতিহাস লোড…" : "Loading history…"}</p>
+        )}
         {messages.map((m, i) => (
           <div key={i} className={m.role === "user" ? "text-right" : "text-left"}>
             <span
@@ -70,7 +102,10 @@ export function ChatPanel({ intent }: { intent?: string }) {
             {m.refs && m.refs.length > 0 && (
               <ul className="mt-2 space-y-1 text-left text-[10px] text-slate-500 dark:text-slate-400">
                 {m.refs.map((r) => (
-                  <li key={r.id} className="rounded border border-emerald-200/60 bg-emerald-50/80 px-2 py-1 dark:border-emerald-800 dark:bg-emerald-950/40">
+                  <li
+                    key={r.id}
+                    className="rounded border border-emerald-200/60 bg-emerald-50/80 px-2 py-1 dark:border-emerald-800 dark:bg-emerald-950/40"
+                  >
                     [{r.id}] {r.source} — {r.title}
                   </li>
                 ))}
@@ -82,7 +117,7 @@ export function ChatPanel({ intent }: { intent?: string }) {
       <textarea
         className="w-full rounded-lg border border-slate-200 bg-white p-3 dark:border-white/10 dark:bg-slate-900 dark:text-white"
         rows={3}
-        placeholder={isBn ? "বাংলায় লিখুন… (আইন জিজ্ঞাসা করতে পারেন)" : "Write in Bangla or English…"}
+        placeholder={isBn ? "বাংলায় লিখুন… (আইন, চেক-ইন, জরুরি)" : "Write naturally — law, check-in, emergency…"}
         value={input}
         onChange={(e) => setInput(e.target.value)}
       />
@@ -92,7 +127,7 @@ export function ChatPanel({ intent }: { intent?: string }) {
         disabled={loading}
         className="rounded-xl bg-emerald-700 px-4 py-3 font-medium text-white disabled:opacity-50 dark:bg-emerald-600"
       >
-        {loading ? "..." : isBn ? "পাঠান" : "Send"}
+        {loading ? (isBn ? "উত্তর আসছে…" : "Replying…") : isBn ? "পাঠান" : "Send"}
       </button>
     </div>
   );

@@ -8,13 +8,12 @@ from app.agents.graph import run_agent
 from app.bots.keyboards import main_menu_keyboard, upload_links_text
 from app.bots.messages_tg import (
     MSG_CMD_HELP,
+    MSG_GREET_ASK_EMAIL,
     MSG_LINK_FAIL,
     MSG_LINK_OK,
     MSG_LOGIN_BAD_EMAIL,
-    MSG_NEED_LINK,
     MSG_NEED_WEB,
     MSG_READY,
-    MSG_START,
     MSG_SERVER_BUSY,
     MSG_UID_FAIL,
     fmt_uid_prompt,
@@ -32,6 +31,14 @@ from app.services.auth import (
     normalize_public_uid,
     start_telegram_uid_login,
 )
+from app.services.chat_persist import (
+    append_messages,
+    apply_agent_side_effects,
+    load_agent_session,
+    save_agent_session,
+    session_from_agent_out,
+)
+from app.services.telegram_onboarding import ensure_greet_pending, handle_onboarding_text
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -89,19 +96,27 @@ async def _send_text(chat_id: int, text: str, *, with_menu: bool = False):
     await _telegram_api("sendMessage", payload)
 
 
+async def _typing(chat_id: int):
+    await _telegram_api("sendChatAction", {"chat_id": chat_id, "action": "typing"})
+
+
 async def _run_chat(
     db: Session,
     user: User,
     message: dict,
     *,
+    chat_id: int,
     text: str | None = None,
     image_b64: str | None = None,
     audio_b64: str | None = None,
     intent: str | None = None,
 ) -> str:
+    await _typing(chat_id)
     worker = ensure_worker_profile(db, user)
     lang = _detect_language(text or "", user.language)
+    persisted = load_agent_session(db, user.id)
     state = {
+        **persisted,
         "user_id": user.id,
         "worker_id": worker.id,
         "channel": "telegram",
@@ -113,10 +128,22 @@ async def _run_chat(
         "display_name": user.display_name,
     }
     out = run_agent(state)
+    apply_agent_side_effects(db, worker, out)
+    session_out = session_from_agent_out(out)
+    save_agent_session(db, user.id, session_out)
     reply = out.get("response_bn") or MSG_READY.split("\n\n— English —\n")[0]
     name = _user_display(user, message.get("from") or {})
     if name and not reply.strip().startswith(name):
         reply = f"{name}, {reply}"
+    append_messages(
+        db,
+        user.id,
+        user_text=text,
+        assistant_text=reply,
+        channel="telegram",
+        law_references=out.get("law_references"),
+    )
+    db.commit()
     return reply[:4096]
 
 
@@ -129,20 +156,30 @@ async def _handle_service_callback(chat_id: int, user: User, data: str, message:
         await _send_text(chat_id, upload_links_text(), with_menu=True)
         return
     if data == "svc:emergency":
-        reply = await _run_chat(db, user, message, text="জরুরি সাহায্য দরকার", intent="emergency")
+        reply = await _run_chat(
+            db, user, message, chat_id=chat_id, text="জরুরি সাহায্য দরকার", intent="emergency"
+        )
         await _send_text(chat_id, reply, with_menu=True)
         return
     if data == "svc:checkin":
-        reply = await _run_chat(db, user, message, text="সাপ্তাহিক চেক-ইন", intent="checkin")
+        reply = await _run_chat(
+            db, user, message, chat_id=chat_id, text="সাপ্তাহিক চেক-ইন", intent="checkin"
+        )
         await _send_text(chat_id, reply, with_menu=True)
         return
     if data == "svc:offer":
-        reply = await _run_chat(db, user, message, text="আমার অফার/চুক্তি যাচাই", intent="offer_screen")
+        reply = await _run_chat(
+            db, user, message, chat_id=chat_id, text="আমার অফার/চুক্তি যাচাই", intent="offer_screen"
+        )
         await _send_text(chat_id, reply, with_menu=True)
         return
     if data == "svc:law":
         reply = await _run_chat(
-            db, user, message, text="বৈধ ফি ও এজেন্সি সম্পর্কে আইনি পরামর্শ চাই"
+            db,
+            user,
+            message,
+            chat_id=chat_id,
+            text="বৈধ ফি ও এজেন্সি সম্পর্কে আইনি পরামর্শ চাই",
         )
         await _send_text(chat_id, reply, with_menu=True)
         return
@@ -172,6 +209,8 @@ async def telegram_webhook(
         try:
             user = db.query(User).filter(User.telegram_id == telegram_id).first()
             if not user or not chat_id:
+                if chat_id:
+                    await _send_text(chat_id, MSG_GREET_ASK_EMAIL)
                 return {"ok": True}
             await _handle_service_callback(chat_id, user, data, {"from": from_user}, db)
         except Exception:
@@ -196,11 +235,16 @@ async def telegram_webhook(
 
     db = SessionLocal()
     try:
+        linked_user = db.query(User).filter(User.telegram_id == telegram_id).first()
+
         if cmd == "/start":
-            await _send_text(chat_id, MSG_START)
-            user = db.query(User).filter(User.telegram_id == telegram_id).first()
-            if user:
-                await _send_text(chat_id, fmt_welcome_back(_user_display(user, message["from"])), with_menu=True)
+            if linked_user:
+                await _send_text(
+                    chat_id, fmt_welcome_back(_user_display(linked_user, message["from"])), with_menu=True
+                )
+            else:
+                ensure_greet_pending(db, telegram_id)
+                await _send_text(chat_id, MSG_GREET_ASK_EMAIL)
             return {"ok": True}
 
         if cmd == "/login":
@@ -228,26 +272,36 @@ async def telegram_webhook(
             await _send_text(chat_id, reply, with_menu=bool(user))
             return {"ok": True}
 
-        pending = db.get(TelegramLoginPending, telegram_id)
-        if pending and text and not cmd:
-            uid_try = normalize_public_uid(text)
-            user = complete_telegram_uid_login(db, telegram_id, uid_try, display_name=first_name)
-            if user:
-                await _send_text(chat_id, MSG_LINK_OK, with_menu=True)
-                await _send_text(chat_id, fmt_welcome_back(_user_display(user, message["from"])), with_menu=True)
+        if not linked_user:
+            pending = db.get(TelegramLoginPending, telegram_id)
+            step = getattr(pending, "step", "") if pending else ""
+            if pending and step == "awaiting_uid" and text and not cmd:
+                uid_try = normalize_public_uid(text)
+                user = complete_telegram_uid_login(db, telegram_id, uid_try, display_name=first_name)
+                if user:
+                    await _send_text(chat_id, MSG_LINK_OK, with_menu=True)
+                    await _send_text(
+                        chat_id, fmt_welcome_back(_user_display(user, message["from"])), with_menu=True
+                    )
+                else:
+                    await _send_text(chat_id, MSG_UID_FAIL)
+                return {"ok": True}
+
+            if text and not cmd:
+                reply = handle_onboarding_text(db, telegram_id, text, display_name=first_name)
+                if reply:
+                    linked_now = db.query(User).filter(User.telegram_id == telegram_id).first()
+                    await _send_text(chat_id, reply, with_menu=bool(linked_now))
+                    return {"ok": True}
+
+            if cmd:
+                await _send_text(chat_id, MSG_CMD_HELP)
             else:
-                await _send_text(chat_id, MSG_UID_FAIL)
+                ensure_greet_pending(db, telegram_id)
+                await _send_text(chat_id, MSG_GREET_ASK_EMAIL)
             return {"ok": True}
 
-        if cmd is not None and cmd.startswith("/"):
-            await _send_text(chat_id, MSG_CMD_HELP)
-            return {"ok": True}
-
-        user = db.query(User).filter(User.telegram_id == telegram_id).first()
-        if not user:
-            await _send_text(chat_id, MSG_NEED_LINK)
-            return {"ok": True}
-
+        user = linked_user
         image_b64 = None
         audio_b64 = None
         body_text = text
@@ -258,7 +312,13 @@ async def telegram_webhook(
             image_b64 = bytes_to_b64(raw)
             body_text = text or "offer_screen"
             reply = await _run_chat(
-                db, user, message, text=body_text, image_b64=image_b64, intent="offer_screen"
+                db,
+                user,
+                message,
+                chat_id=chat_id,
+                text=body_text,
+                image_b64=image_b64,
+                intent="offer_screen",
             )
             await _send_text(chat_id, reply, with_menu=True)
             return {"ok": True}
@@ -268,11 +328,15 @@ async def telegram_webhook(
             raw, mime = await download_telegram_file(file_id)
             transcript = transcribe_audio(raw, mime)
             body_text = transcript if transcript and not transcript.startswith("[") else (text or "voice")
-            reply = await _run_chat(db, user, message, text=body_text)
+            reply = await _run_chat(db, user, message, chat_id=chat_id, text=body_text)
             await _send_text(chat_id, reply, with_menu=True)
             return {"ok": True}
 
-        reply = await _run_chat(db, user, message, text=body_text or "হ্যালো")
+        if cmd is not None and cmd.startswith("/"):
+            await _send_text(chat_id, MSG_CMD_HELP)
+            return {"ok": True}
+
+        reply = await _run_chat(db, user, message, chat_id=chat_id, text=body_text or "হ্যালো")
         await _send_text(chat_id, reply, with_menu=True)
     except Exception:
         logger.exception("telegram message handler failed")

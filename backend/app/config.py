@@ -27,6 +27,8 @@ class Settings(BaseSettings):
     llm_provider: str = "auto"
     openrouter_api_key: str = ""
     openrouter_model: str = "meta-llama/llama-3.3-70b-instruct"
+    """Faster/cheaper model for Telegram and quick replies (optional)."""
+    openrouter_model_fast: str = "google/gemini-2.0-flash-001"
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     google_api_key: str = ""
     gemini_model: str = "gemini-2.0-flash"
@@ -38,6 +40,7 @@ class Settings(BaseSettings):
     langchain_project: str = "probashisathi"
 
     telegram_bot_token: str = ""
+    telegram_bot_username: str = "ProbashiSathi_Bot"
     telegram_webhook_secret: str = ""
 
     magic_link_expire_minutes: int = 30

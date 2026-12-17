@@ -53,6 +53,7 @@ class User(Base):
 
     worker_profile: Mapped["WorkerProfile | None"] = relationship(back_populates="user")
     audit_logs: Mapped[list["AuditLog"]] = relationship(back_populates="actor")
+    chat_messages: Mapped[list["ChatMessage"]] = relationship(back_populates="user")
 
 
 class WorkerProfile(Base):
@@ -182,10 +183,33 @@ class TelegramLinkCode(Base):
 
 
 class TelegramLoginPending(Base):
-    """Maps a Telegram chat to an email while waiting for the 6-digit login code."""
+    """Telegram onboarding: email → OTP (or UID legacy) before chat unlock."""
 
     __tablename__ = "telegram_login_pending"
 
     telegram_id: Mapped[str] = mapped_column(String(32), primary_key=True)
-    email: Mapped[str] = mapped_column(String(255))
+    email: Mapped[str] = mapped_column(String(255), default="")
+    step: Mapped[str] = mapped_column(String(32), default="awaiting_email")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+
+class ChatMessage(Base):
+    __tablename__ = "chat_messages"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    role: Mapped[str] = mapped_column(String(16))
+    content: Mapped[str] = mapped_column(Text)
+    channel: Mapped[str] = mapped_column(String(16), default="web")
+    meta: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+    user: Mapped[User] = relationship(back_populates="chat_messages")
+
+
+class UserAgentState(Base):
+    __tablename__ = "user_agent_state"
+
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    session_json: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)

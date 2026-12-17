@@ -9,6 +9,32 @@ def _tri(bn: str, banglish: str, en: str) -> str:
     return f"{bn}\n\n— Banglish —\n{banglish}\n\n— English —\n{en}"
 
 
+MSG_GREET_ASK_EMAIL = _tri(
+    "স্বাগতম প্রবাসী সাথীতে! আমি আপনার কথোপকথন সহকারী।\n\n"
+    "শুরু করতে **ইমেইল** লিখুন (উদাহরণ: naam@gmail.com)।\n"
+    "ইমেইল না দিলে অন্য কিছু বুঝব না।",
+    "Shagotom! Shuru korte **email** likhun (naam@gmail.com).\nEmail chara onno kichu parbo na.",
+    "Welcome! Send your **email** first (e.g. name@gmail.com).\nI cannot proceed without it.",
+)
+
+MSG_NEED_EMAIL_FIRST = _tri(
+    "আগে ইমেইল পাঠান। উদাহরণ: naam@gmail.com",
+    "Age email pathan. Example: naam@gmail.com",
+    "Please send your email first. Example: name@gmail.com",
+)
+
+MSG_OTP_FAIL = _tri(
+    "কোড ভুল বা মেয়াদ শেষ। আবার /start দিন বা সঠিক ৬ সংখ্যা পাঠান।",
+    "Code vul ba expired. /start abar ba 6 digit pathan.",
+    "Wrong or expired code. Send /start or the correct 6-digit code.",
+)
+
+MSG_OTP_OK = _tri(
+    "লগইন সফল! এখন স্বাভাবিকভাবে লিখে প্রশ্ন করুন — মেনু বাটনও ব্যবহার করতে পারেন।",
+    "Login success! Ekhon normal chat korte paren — menu o ache.",
+    "Logged in! Chat naturally or use the menu buttons.",
+)
+
 MSG_START = _tri(
     "প্রবাসী সাথীতে স্বাগতম।\n\n"
     "১) আগে ওয়েবে লগইন করুন — আপনার UID পাবেন\n"

@@ -51,6 +51,7 @@ def _ensure_login_columns() -> None:
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS public_uid VARCHAR(16)",
         "ALTER TABLE users ADD COLUMN IF NOT EXISTS display_name VARCHAR(128)",
         "CREATE UNIQUE INDEX IF NOT EXISTS ix_users_public_uid ON users (public_uid) WHERE public_uid IS NOT NULL",
+        "ALTER TABLE telegram_login_pending ADD COLUMN IF NOT EXISTS step VARCHAR(32) DEFAULT 'awaiting_email'",
     ]
     try:
         with engine.begin() as conn:

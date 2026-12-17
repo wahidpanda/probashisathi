@@ -169,10 +169,11 @@ def start_telegram_uid_login(db: Session, telegram_id: str, email: str) -> User 
         return None
     row = db.get(TelegramLoginPending, telegram_id)
     if not row:
-        row = TelegramLoginPending(telegram_id=telegram_id, email=email)
+        row = TelegramLoginPending(telegram_id=telegram_id, email=email, step="awaiting_uid")
         db.add(row)
     else:
         row.email = email
+        row.step = "awaiting_uid"
         row.updated_at = _utcnow()
     db.commit()
     return user

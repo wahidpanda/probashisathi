@@ -22,6 +22,7 @@ def law_qa_node(state: GraphState) -> GraphState:
         answer = llm.invoke(
             LAW_QA_SYSTEM + "\n\nLaw library:\n" + ctx,
             text,
+            fast=state.get("channel") == "telegram",
         )
     except Exception:
         if laws:
@@ -33,10 +34,12 @@ def law_qa_node(state: GraphState) -> GraphState:
         else:
             answer = "এখনই উত্তর তৈরি করা যায়নি। ১৬১৩৫ কল করুন বা /laws থেকে আইন দেখুন।"
 
-    try:
-        audio = speak_bangla(answer[:500])
-    except Exception:
-        audio = ""
+    audio = ""
+    if state.get("channel") == "web":
+        try:
+            audio = speak_bangla(answer[:500])
+        except Exception:
+            audio = ""
 
     return {
         **state,

@@ -17,6 +17,7 @@ export type UserMe = {
   display_name: string | null;
   telegram_linked: boolean;
   language: string;
+  telegram_bot_username: string | null;
 };
 
 export function logout() {
