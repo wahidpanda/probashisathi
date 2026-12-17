@@ -74,7 +74,7 @@ export default function WagePage() {
           <div className="grid grid-cols-3 gap-3">
             {[
               [isBn ? "প্রত্যাশিত" : "Expected", totalExpected, "text-slate-900 dark:text-white"],
-              [isBn ? "পেয়েছেন" : "Received", totalReceived, "text-emerald-700 dark:text-emerald-400"],
+              [isBn ? "পেয়েছেন" : "Received", totalReceived, "text-sky-700 dark:text-sky-400"],
               [isBn ? "বকেয়া" : "Owed", owed, owed > 0 ? "text-red-600 dark:text-red-400" : "text-slate-900 dark:text-white"],
             ].map(([l, v, cls]) => (
               <div key={l as string} className="card p-4">
@@ -126,11 +126,11 @@ export default function WagePage() {
                           <TrendingDown className="h-3 w-3" /> {fmt(gap)}
                         </span>
                       ) : (
-                        <span className="chip bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">{isBn ? "পরিশোধিত" : "Paid"}</span>
+                        <span className="chip bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">{isBn ? "পরিশোধিত" : "Paid"}</span>
                       )}
                     </div>
                     <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/5">
-                      <div className={`h-full rounded-full ${gap > 0 ? "bg-amber-500" : "bg-emerald-500"}`} style={{ width: `${pct}%` }} />
+                      <div className={`h-full rounded-full ${gap > 0 ? "bg-amber-500" : "bg-sky-500"}`} style={{ width: `${pct}%` }} />
                     </div>
                     <p className="mt-1.5 text-xs text-slate-500">
                       {fmt(Number(r.received))} / {fmt(Number(r.expected))}

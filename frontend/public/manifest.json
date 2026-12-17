@@ -1,17 +1,27 @@
 {
-  "name": "ProbashiSathi",
-  "short_name": "ProbashiSathi",
-  "description": "Migrant worker protection companion",
-  "start_url": "/",
+  "id": "/",
+  "name": "প্রবাসী সাথী · ProbashiSathi",
+  "short_name": "প্রবাসী সাথী",
+  "description": "বাংলায় AI সহায়তা: খরচ ও এজেন্সি যাচাই, আইন, প্রমাণ, অভিযোগ ও ফলো-আপ। Bangla-first protection for migrant workers.",
+  "start_url": "/hub?source=pwa",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#047857",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#e0f2fe",
+  "theme_color": "#0ea5e9",
   "lang": "bn",
+  "dir": "ltr",
+  "categories": ["utilities", "productivity", "social"],
   "icons": [
-    {
-      "src": "/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "AI চ্যাট", "short_name": "চ্যাট", "url": "/chat", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "এজেন্সি ও খরচ যাচাই", "short_name": "যাচাই", "url": "/check", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "অভিযোগ", "short_name": "অভিযোগ", "url": "/complaint", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "জরুরি", "short_name": "জরুরি", "url": "/emergency", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

@@ -101,7 +101,7 @@ export function ChatPanel({ intent }: { intent?: string }) {
         {!historyLoading && messages.length === 0 && (
           <div className="flex h-full flex-col items-center justify-center text-center">
             <motion.span
-              className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-xl shadow-emerald-500/30"
+              className="flex h-16 w-16 items-center justify-center rounded-3xl bg-gradient-to-br from-sky-500 to-blue-600 text-white shadow-xl shadow-sky-500/30"
               animate={{ y: [0, -6, 0] }}
               transition={{ duration: 3, repeat: Infinity }}
             >
@@ -133,7 +133,7 @@ export function ChatPanel({ intent }: { intent?: string }) {
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
                   m.role === "user"
                     ? "bg-slate-200 text-slate-600 dark:bg-white/10 dark:text-slate-300"
-                    : "bg-gradient-to-br from-emerald-500 to-teal-600 text-white"
+                    : "bg-gradient-to-br from-sky-500 to-blue-600 text-white"
                 }`}
               >
                 {m.role === "user" ? <UserRound className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
@@ -142,7 +142,7 @@ export function ChatPanel({ intent }: { intent?: string }) {
                 <div
                   className={`whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                     m.role === "user"
-                      ? "rounded-tr-md bg-emerald-600 text-white"
+                      ? "rounded-tr-md bg-sky-600 text-white"
                       : "rounded-tl-md bg-slate-100 text-slate-800 dark:bg-white/10 dark:text-slate-100"
                   }`}
                 >
@@ -153,7 +153,7 @@ export function ChatPanel({ intent }: { intent?: string }) {
                     {m.refs.map((r) => (
                       <span
                         key={r.id}
-                        className="chip bg-emerald-50 py-1 text-emerald-800 ring-1 ring-emerald-200 dark:bg-emerald-500/10 dark:text-emerald-300 dark:ring-emerald-900"
+                        className="chip bg-sky-50 py-1 text-sky-800 ring-1 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-900"
                         title={`${r.source ?? ""} — ${r.title ?? ""}`}
                       >
                         <BookOpen className="h-3 w-3" /> <span className="max-w-[200px] truncate">{r.title || r.id}</span>
@@ -168,14 +168,14 @@ export function ChatPanel({ intent }: { intent?: string }) {
 
         {loading && (
           <div className="flex gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-white">
               <Bot className="h-4 w-4" />
             </span>
             <div className="flex items-center gap-1 rounded-2xl rounded-tl-md bg-slate-100 px-4 py-3 dark:bg-white/10">
               {[0, 1, 2].map((d) => (
                 <motion.span
                   key={d}
-                  className="h-2 w-2 rounded-full bg-emerald-500"
+                  className="h-2 w-2 rounded-full bg-sky-500"
                   animate={{ y: [0, -5, 0], opacity: [0.5, 1, 0.5] }}
                   transition={{ duration: 0.8, repeat: Infinity, delay: d * 0.15 }}
                 />
@@ -193,7 +193,7 @@ export function ChatPanel({ intent }: { intent?: string }) {
                 key={p}
                 type="button"
                 onClick={() => send(p)}
-                className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-emerald-300 hover:text-emerald-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
+                className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-sky-300 hover:text-sky-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300"
               >
                 {p}
               </button>
@@ -218,7 +218,7 @@ export function ChatPanel({ intent }: { intent?: string }) {
             type="button"
             onClick={() => send()}
             disabled={loading || !input.trim()}
-            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white shadow-md shadow-emerald-600/30 transition hover:bg-emerald-500 disabled:opacity-40"
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-sky-600 text-white shadow-md shadow-sky-600/30 transition hover:bg-sky-500 disabled:opacity-40"
             aria-label={isBn ? "পাঠান" : "Send"}
           >
             <SendHorizontal className="h-5 w-5" />

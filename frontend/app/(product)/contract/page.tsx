@@ -73,9 +73,9 @@ export default function ContractPage() {
             type="button"
             onClick={() => ref.current?.click()}
             disabled={busy}
-            className="card flex w-full flex-col items-center justify-center gap-3 border-2 border-dashed p-10 text-center transition hover:border-emerald-400 hover:bg-emerald-50/50 dark:hover:bg-emerald-500/5"
+            className="card flex w-full flex-col items-center justify-center gap-3 border-2 border-dashed p-10 text-center transition hover:border-sky-400 hover:bg-sky-50/50 dark:hover:bg-sky-500/5"
           >
-            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+            <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-sky-100 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">
               {busy ? <Spinner className="h-6 w-6" /> : <UploadCloud className="h-7 w-7" />}
             </span>
             <span className="font-bold text-slate-900 dark:text-white">
@@ -90,7 +90,7 @@ export default function ContractPage() {
 
       {result && (
         <motion.section initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="card p-5">
-          <p className="flex items-center gap-2 font-bold text-emerald-700 dark:text-emerald-400">
+          <p className="flex items-center gap-2 font-bold text-sky-700 dark:text-sky-400">
             <CheckCircle2 className="h-5 w-5" /> {isBn ? "চুক্তি সংরক্ষিত হয়েছে" : "Contract saved"}
           </p>
           {fields.length > 0 ? (

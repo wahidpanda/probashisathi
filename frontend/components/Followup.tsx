@@ -150,9 +150,9 @@ export function FollowupPanel({
       <AnimatePresence>
         {letter && (
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
-            <div className="rounded-xl border border-emerald-200 bg-white dark:border-emerald-900/50 dark:bg-slate-900">
-              <div className="flex items-center justify-between border-b border-emerald-100 px-3 py-2 dark:border-emerald-900/40">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300">
+            <div className="rounded-xl border border-sky-200 bg-white dark:border-sky-900/50 dark:bg-slate-900">
+              <div className="flex items-center justify-between border-b border-sky-100 px-3 py-2 dark:border-sky-900/40">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-sky-800 dark:text-sky-300">
                   <FileText className="h-3.5 w-3.5" /> {isBn ? "তাগাদা চিঠি" : "Follow-up letter"}
                 </span>
                 <button
@@ -162,7 +162,7 @@ export function FollowupPanel({
                     setCopied(true);
                     setTimeout(() => setCopied(false), 1500);
                   }}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-emerald-700"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 hover:text-sky-700"
                 >
                   {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />} {copied ? (isBn ? "কপি হয়েছে" : "Copied") : isBn ? "কপি" : "Copy"}
                 </button>

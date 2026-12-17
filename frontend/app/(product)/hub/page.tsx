@@ -26,7 +26,7 @@ export default function HubPage() {
       <motion.section
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-800 p-6 text-white shadow-xl shadow-emerald-700/20 md:p-8"
+        className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-600 via-sky-700 to-blue-800 p-6 text-white shadow-xl shadow-sky-700/20 md:p-8"
       >
         <div className="grid-bg pointer-events-none absolute inset-0 opacity-30" />
         <motion.div
@@ -36,9 +36,9 @@ export default function HubPage() {
         />
         <div className="relative flex flex-wrap items-end justify-between gap-6">
           <div>
-            <p className="text-sm font-medium text-emerald-100">{isBn ? "স্বাগতম" : "Welcome"}</p>
+            <p className="text-sm font-medium text-sky-100">{isBn ? "স্বাগতম" : "Welcome"}</p>
             <h1 className="mt-1 text-2xl font-extrabold tracking-tight md:text-3xl">{t.hubWelcome}</h1>
-            <p className="mt-2 max-w-md text-sm text-emerald-50/90">{isBn ? t.taglineBn : t.tagline}</p>
+            <p className="mt-2 max-w-md text-sm text-sky-50/90">{isBn ? t.taglineBn : t.tagline}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               {loading ? (
                 <span className="h-7 w-40 animate-pulse rounded-full bg-white/20" />
@@ -54,7 +54,7 @@ export default function HubPage() {
                   )}
                 </>
               ) : (
-                <Link href="/login" className="chip bg-white py-1 text-emerald-800">
+                <Link href="/login" className="chip bg-white py-1 text-sky-800">
                   <ShieldCheck className="h-3.5 w-3.5" /> {isBn ? "লগইন করে সুরক্ষিত থাকুন" : "Log in to stay protected"}
                 </Link>
               )}
@@ -62,7 +62,7 @@ export default function HubPage() {
           </div>
           <Link
             href="/chat"
-            className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-bold text-emerald-800 shadow-lg transition hover:-translate-y-0.5"
+            className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-bold text-sky-800 shadow-lg transition hover:-translate-y-0.5"
           >
             <MessageCircle className="h-4 w-4" />
             {isBn ? "AI-কে জিজ্ঞাসা করুন" : "Ask the AI"}
@@ -103,7 +103,7 @@ export default function HubPage() {
                     </span>
                     <span className="mt-0.5 line-clamp-1 block text-xs text-slate-500">{isBn ? s.descBn : s.descEn}</span>
                   </span>
-                  <ArrowUpRight className="absolute right-3 top-3 h-4 w-4 text-slate-300 transition group-hover:text-emerald-500" />
+                  <ArrowUpRight className="absolute right-3 top-3 h-4 w-4 text-slate-300 transition group-hover:text-sky-500" />
                 </Link>
               </motion.div>
             );

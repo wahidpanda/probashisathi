@@ -6,19 +6,21 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { LocaleSwitch } from "@/components/LocaleSwitch";
 import { useLocale } from "@/components/LocaleProvider";
 import { BrandMark } from "@/components/BrandLogo";
+import { InstallAppButton } from "@/components/InstallApp";
 
 export function LandingNav() {
   const { locale, t } = useLocale();
   const isBn = locale === "bn";
   const links = [
     { href: "#flow", label: t.watchFlow },
+    { href: "#new", label: isBn ? "নতুন" : "New" },
     { href: "#compare", label: isBn ? "তুলনা" : "Compare" },
     { href: "#features", label: isBn ? "ফিচার" : "Features" },
     { href: "/ngo", label: isBn ? "এনজিও" : "For NGOs" },
   ];
 
   return (
-    <header className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/75 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/70">
+    <header className="sticky top-0 z-50 border-b border-slate-200/70 bg-white/70 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/70">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
         <Link href="/">
           <BrandMark />
@@ -35,6 +37,7 @@ export function LandingNav() {
           ))}
         </nav>
         <div className="flex items-center gap-2">
+          <InstallAppButton compact />
           <LocaleSwitch />
           <ThemeToggle />
           <Link href="/hub" className="btn-primary hidden h-9 py-0 sm:inline-flex">

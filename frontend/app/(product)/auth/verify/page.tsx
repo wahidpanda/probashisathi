@@ -77,7 +77,7 @@ function VerifyInner() {
     );
   }
   return (
-    <p className="flex items-center justify-center gap-2 font-semibold text-emerald-700">
+    <p className="flex items-center justify-center gap-2 font-semibold text-sky-700">
       <CheckCircle2 className="h-5 w-5" /> {isBn ? "সফল! হাবে যাচ্ছেন…" : "Success! Opening hub…"}
     </p>
   );

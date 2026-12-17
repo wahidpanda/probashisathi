@@ -7,34 +7,39 @@
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+  @apply text-slate-900 dark:text-slate-100;
   font-family: var(--font-jakarta), "Noto Sans Bengali", system-ui, sans-serif;
+  background: linear-gradient(180deg, #dff2ff 0%, #eef8ff 35%, #f8fbff 70%, #ffffff 100%) fixed;
+}
+
+.dark body {
+  background: linear-gradient(180deg, #071029 0%, #0b1530 45%, #0f172a 100%) fixed;
 }
 
 @layer components {
   .card {
-    @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/60 dark:border-white/10 dark:bg-slate-900/70 dark:shadow-none;
+    @apply rounded-2xl border border-sky-100 bg-white/90 shadow-sm shadow-sky-200/50 backdrop-blur-sm dark:border-white/10 dark:bg-slate-900/70 dark:shadow-none;
   }
   .card-hover {
-    @apply transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg hover:shadow-emerald-500/10 dark:hover:border-emerald-700;
+    @apply transition duration-200 hover:-translate-y-0.5 hover:border-sky-300 hover:shadow-lg hover:shadow-sky-500/10 dark:hover:border-sky-700;
   }
   .btn {
     @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-primary {
-    @apply btn bg-emerald-600 text-white shadow-md shadow-emerald-600/25 hover:bg-emerald-500;
+    @apply btn bg-sky-600 text-white shadow-md shadow-sky-600/25 hover:bg-sky-500;
   }
   .btn-dark {
     @apply btn bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200;
   }
   .btn-outline {
-    @apply btn border border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:text-emerald-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200;
+    @apply btn border border-slate-200 bg-white text-slate-700 hover:border-sky-300 hover:text-sky-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200;
   }
   .btn-danger {
     @apply btn border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300;
   }
   .input {
-    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 dark:border-white/10 dark:bg-slate-950 dark:text-white;
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 dark:border-white/10 dark:bg-slate-950 dark:text-white;
   }
   .label {
     @apply mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300;
@@ -49,8 +54,83 @@ body {
 
 .hero-glow {
   background:
-    radial-gradient(ellipse 70% 50% at 20% 0%, rgba(16, 185, 129, 0.18), transparent),
-    radial-gradient(ellipse 50% 40% at 90% 20%, rgba(14, 165, 233, 0.14), transparent);
+    radial-gradient(ellipse 60% 45% at 85% 5%, rgba(253, 224, 71, 0.35), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 15% 0%, rgba(56, 189, 248, 0.28), transparent),
+    linear-gradient(180deg, #bae6fd 0%, #e0f2fe 45%, rgba(240, 249, 255, 0) 100%);
+}
+
+.dark .hero-glow {
+  background:
+    radial-gradient(ellipse 40% 35% at 85% 8%, rgba(226, 232, 240, 0.12), transparent 60%),
+    radial-gradient(ellipse 70% 50% at 15% 0%, rgba(56, 189, 248, 0.16), transparent),
+    linear-gradient(180deg, #050b1f 0%, #0b1530 60%, rgba(11, 21, 48, 0) 100%);
+}
+
+.cloud {
+  position: absolute;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.92);
+  filter: drop-shadow(0 10px 18px rgba(14, 116, 144, 0.12));
+  animation: cloud-drift linear infinite;
+}
+.cloud::before,
+.cloud::after {
+  content: "";
+  position: absolute;
+  border-radius: 9999px;
+  background: inherit;
+}
+.cloud::before {
+  width: 55%;
+  height: 160%;
+  left: 12%;
+  bottom: 20%;
+}
+.cloud::after {
+  width: 40%;
+  height: 120%;
+  right: 14%;
+  bottom: 25%;
+}
+.dark .cloud {
+  background: rgba(148, 163, 184, 0.1);
+  filter: none;
+}
+
+@keyframes cloud-drift {
+  from {
+    transform: translateX(-30vw);
+  }
+  to {
+    transform: translateX(130vw);
+  }
+}
+
+.stars {
+  background-image:
+    radial-gradient(1px 1px at 10% 20%, white, transparent),
+    radial-gradient(1px 1px at 30% 70%, white, transparent),
+    radial-gradient(1.5px 1.5px at 55% 30%, white, transparent),
+    radial-gradient(1px 1px at 75% 15%, white, transparent),
+    radial-gradient(1px 1px at 85% 60%, white, transparent),
+    radial-gradient(1.5px 1.5px at 45% 85%, white, transparent),
+    radial-gradient(1px 1px at 92% 35%, white, transparent),
+    radial-gradient(1px 1px at 20% 45%, white, transparent);
+  background-size: 420px 420px;
+  opacity: 0;
+}
+.dark .stars {
+  opacity: 0.55;
+}
+
+.phone-stage {
+  perspective: 1400px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud {
+    animation: none;
+  }
 }
 
 .grid-bg {

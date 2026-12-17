@@ -89,8 +89,8 @@ function SceneBody({ scene, isBn }: { scene: Scene; isBn: boolean }) {
     return (
       <div className="space-y-2 p-4 min-h-[200px]">
         {list.map((law) => (
-          <div key={law.title} className="rounded-xl border border-emerald-200 bg-white p-2 shadow-sm">
-            <p className="text-xs font-semibold text-emerald-900">{law.title}</p>
+          <div key={law.title} className="rounded-xl border border-sky-200 bg-white p-2 shadow-sm">
+            <p className="text-xs font-semibold text-sky-900">{law.title}</p>
             <p className="text-[10px] text-slate-500">{law.ref}</p>
           </div>
         ))}
@@ -135,7 +135,7 @@ function SceneBody({ scene, isBn }: { scene: Scene; isBn: boolean }) {
       {isTg && (
         <p className="text-center text-[10px] font-medium text-sky-700">Telegram</p>
       )}
-      <motion.div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-emerald-600 px-3 py-2 text-sm text-white shadow-lg">
+      <motion.div className="ml-auto max-w-[85%] rounded-2xl rounded-br-md bg-sky-600 px-3 py-2 text-sm text-white shadow-lg">
         {user}
       </motion.div>
       <motion.div
@@ -168,21 +168,21 @@ export function BrowserDemo() {
       transition={{ duration: 0.8, delay: 0.2 }}
     >
       <motion.div
-        className="demo-tilt relative rounded-2xl bg-gradient-to-br from-slate-800 to-slate-950 p-3 shadow-2xl shadow-emerald-900/30 ring-1 ring-white/10"
+        className="demo-tilt relative rounded-2xl bg-gradient-to-br from-slate-800 to-slate-950 p-3 shadow-2xl shadow-sky-900/30 ring-1 ring-white/10"
         animate={{ rotateY: [-8, -4, -8], rotateX: [6, 4, 6] }}
         transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
       >
         <div className="flex items-center gap-2 rounded-t-xl bg-slate-900/90 px-3 py-2">
           <span className="h-2.5 w-2.5 rounded-full bg-red-400" />
           <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
-          <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+          <span className="h-2.5 w-2.5 rounded-full bg-sky-400" />
           <span className="ml-2 flex-1 truncate rounded-md bg-slate-800/80 px-2 py-0.5 text-[10px] text-slate-400">
             {scene.tab}
           </span>
         </div>
-        <div className="overflow-hidden rounded-b-xl bg-gradient-to-b from-slate-50 to-emerald-50/40 dark:from-slate-100 dark:to-emerald-50/30">
+        <div className="overflow-hidden rounded-b-xl bg-gradient-to-b from-slate-50 to-sky-50/40 dark:from-slate-100 dark:to-sky-50/30">
           <div className="border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur">
-            <p className="font-semibold text-emerald-900">
+            <p className="font-semibold text-sky-900">
               {locale === "bn" ? "প্রবাসী সাথী" : "ProbashiSathi"}
             </p>
             <AnimatePresence mode="wait">
@@ -207,13 +207,13 @@ export function BrowserDemo() {
               {SCENES.map((s, idx) => (
                 <span
                   key={s.id}
-                  className={`h-1.5 rounded-full transition-all ${idx === i ? "w-4 bg-emerald-500" : "w-1.5 bg-slate-300"}`}
+                  className={`h-1.5 rounded-full transition-all ${idx === i ? "w-4 bg-sky-500" : "w-1.5 bg-slate-300"}`}
                 />
               ))}
             </div>
             <div className="h-1 overflow-hidden rounded-full bg-slate-200">
               <motion.div
-                className="h-full bg-emerald-500"
+                className="h-full bg-sky-500"
                 initial={{ width: "0%" }}
                 animate={{ width: "100%" }}
                 transition={{ duration: DURATION_MS / 1000, ease: "linear" }}
@@ -223,7 +223,7 @@ export function BrowserDemo() {
           </div>
         </div>
         <motion.div
-          className="pointer-events-none absolute -inset-1 rounded-2xl bg-emerald-500/20 blur-xl"
+          className="pointer-events-none absolute -inset-1 rounded-2xl bg-sky-500/20 blur-xl"
           animate={{ opacity: [0.3, 0.6, 0.3] }}
           transition={{ duration: 3, repeat: Infinity }}
         />

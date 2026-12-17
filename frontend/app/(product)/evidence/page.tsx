@@ -128,7 +128,7 @@ export default function EvidencePage() {
             {uploadPct !== null ? `${uploadPct}%` : isBn ? "আপলোড করুন" : "Upload"}
           </button>
           {status && (
-            <p className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium ${status.ok ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300" : "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300"}`}>
+            <p className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium ${status.ok ? "bg-sky-50 text-sky-800 dark:bg-sky-500/10 dark:text-sky-300" : "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300"}`}>
               {status.ok && <CheckCircle2 className="h-4 w-4" />} {status.text}
             </p>
           )}

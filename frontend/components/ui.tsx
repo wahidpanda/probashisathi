@@ -7,7 +7,7 @@ export function PageHeader({
   icon: Icon,
   title,
   subtitle,
-  tone = "emerald",
+  tone = "sky",
   actions,
 }: {
   icon: LucideIcon;

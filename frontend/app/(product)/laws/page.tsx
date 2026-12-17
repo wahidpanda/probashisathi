@@ -53,7 +53,7 @@ export default function LawsPage() {
     <div className="space-y-5">
       <PageHeader
         icon={Scale}
-        tone="emerald"
+        tone="sky"
         title={isBn ? "আইন, নিয়ম ও সূত্র" : "Laws & official guidance"}
         subtitle={isBn ? "চ্যাটে AI এই সূত্রগুলো উল্লেখ করে উত্তর দেয়" : "The AI cites these sources when answering legal questions"}
       />
@@ -75,7 +75,7 @@ export default function LawsPage() {
               type="button"
               onClick={() => setTag(t)}
               className={`chip py-1 capitalize transition ${
-                tag === t ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300"
+                tag === t ? "bg-sky-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-white/5 dark:text-slate-300"
               }`}
             >
               {t || (isBn ? "সব" : "All")}
@@ -100,7 +100,7 @@ export default function LawsPage() {
             transition={{ delay: Math.min(i, 10) * 0.03 }}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="chip bg-emerald-50 font-mono text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">§{law.section}</span>
+              <span className="chip bg-sky-50 font-mono text-sky-700 dark:bg-sky-500/10 dark:text-sky-300">§{law.section}</span>
               <span className="truncate text-[11px] text-slate-400">{isBn ? law.source_bn : law.source_en}</span>
             </div>
             <h2 className="mt-2.5 font-bold text-slate-900 dark:text-white">{isBn ? law.title_bn : law.title_en}</h2>
@@ -110,7 +110,7 @@ export default function LawsPage() {
                 <span key={t} className="chip bg-slate-100 text-slate-500 dark:bg-white/5">#{t}</span>
               ))}
               {law.url && (
-                <a href={law.url} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
+                <a href={law.url} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-xs font-semibold text-sky-700 hover:underline dark:text-sky-400">
                   {isBn ? "সরকারি লিংক" : "Official"} <ExternalLink className="h-3 w-3" />
                 </a>
               )}

@@ -7,7 +7,7 @@ import { useLocale } from "@/components/LocaleProvider";
 export function Features() {
   const { t } = useLocale();
   const items = [
-    { title: t.forWorkers, desc: t.workerDesc, icon: HardHat, cls: "from-emerald-500 to-teal-600" },
+    { title: t.forWorkers, desc: t.workerDesc, icon: HardHat, cls: "from-sky-500 to-blue-600" },
     { title: t.forFamily, desc: t.familyDesc, icon: HeartHandshake, cls: "from-sky-500 to-blue-600" },
     { title: t.forNgo, desc: t.ngoDesc, icon: Building2, cls: "from-violet-500 to-purple-600" },
   ];

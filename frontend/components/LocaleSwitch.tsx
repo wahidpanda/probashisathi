@@ -12,7 +12,7 @@ export function LocaleSwitch() {
           type="button"
           onClick={() => setLocale(l)}
           className={`h-full rounded-[10px] px-2.5 transition ${
-            locale === l ? "bg-emerald-600 text-white shadow" : "text-slate-500 hover:text-slate-800 dark:hover:text-white"
+            locale === l ? "bg-sky-600 text-white shadow" : "text-slate-500 hover:text-slate-800 dark:hover:text-white"
           }`}
         >
           {l === "bn" ? "বাং" : "EN"}

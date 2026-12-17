@@ -68,7 +68,7 @@ export default function NgoRegisterPage() {
         <button type="button" onClick={submit} disabled={busy || !name || !email || !password} className="btn-dark w-full py-3">
           {busy && <Spinner />} {isBn ? "অ্যাকাউন্ট তৈরি করুন" : "Create account"}
         </button>
-        <Link href="/ngo" className="block text-center text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-400">
+        <Link href="/ngo" className="block text-center text-sm font-medium text-sky-700 hover:underline dark:text-sky-400">
           {isBn ? "ইতিমধ্যে অ্যাকাউন্ট আছে? লগইন" : "Already registered? Sign in"}
         </Link>
       </div>

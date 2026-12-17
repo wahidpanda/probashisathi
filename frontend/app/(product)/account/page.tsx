@@ -58,9 +58,9 @@ export default function AccountPage() {
     <div className="mx-auto max-w-3xl space-y-5">
       <PageHeader icon={UserRound} title={isBn ? "আমার প্রোফাইল" : "My profile"} subtitle={me.email ?? undefined} />
 
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-emerald-600 to-teal-800 p-6 text-white shadow-xl">
+      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-sky-600 to-blue-800 p-6 text-white shadow-xl">
         <div className="grid-bg pointer-events-none absolute inset-0 opacity-25" />
-        <p className="relative text-xs font-semibold uppercase tracking-widest text-emerald-100">{isBn ? "আপনার UID" : "Your UID"}</p>
+        <p className="relative text-xs font-semibold uppercase tracking-widest text-sky-100">{isBn ? "আপনার UID" : "Your UID"}</p>
         <div className="relative mt-1 flex items-center gap-3">
           <p className="font-mono text-3xl font-extrabold tracking-wider">{me.public_uid}</p>
           <button

@@ -70,16 +70,16 @@ export default function OnboardingNgoPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.04 }}
               onClick={() => setSelected(n.id)}
-              className={`card relative flex gap-3 p-4 text-left transition ${active ? "border-emerald-500 ring-4 ring-emerald-500/15" : "card-hover"}`}
+              className={`card relative flex gap-3 p-4 text-left transition ${active ? "border-sky-500 ring-4 ring-sky-500/15" : "card-hover"}`}
             >
-              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${active ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-500 dark:bg-white/5"}`}>
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${active ? "bg-sky-600 text-white" : "bg-slate-100 text-slate-500 dark:bg-white/5"}`}>
                 <Building2 className="h-5 w-5" />
               </span>
               <span className="min-w-0">
                 <span className="block font-bold text-slate-900 dark:text-white">{n.name}</span>
                 {n.description && <span className="mt-0.5 line-clamp-2 block text-xs text-slate-500">{n.description}</span>}
               </span>
-              {active && <CheckCircle2 className="absolute right-3 top-3 h-5 w-5 text-emerald-600" />}
+              {active && <CheckCircle2 className="absolute right-3 top-3 h-5 w-5 text-sky-600" />}
             </motion.button>
           );
         })}

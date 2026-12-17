@@ -428,7 +428,7 @@ export default function ComplaintPage() {
 
             {!editingId && (
               <label className="flex cursor-pointer gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm dark:border-amber-900/60 dark:bg-amber-500/10">
-                <input type="checkbox" checked={legalAck} onChange={(e) => setLegalAck(e.target.checked)} className="mt-1 h-4 w-4 accent-emerald-600" />
+                <input type="checkbox" checked={legalAck} onChange={(e) => setLegalAck(e.target.checked)} className="mt-1 h-4 w-4 accent-sky-600" />
                 <span>
                   <span className="flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-200">
                     <AlertTriangle className="h-4 w-4" /> {isBn ? "আইনি সতর্কতা" : "Legal notice"}
@@ -447,7 +447,7 @@ export default function ComplaintPage() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                   className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium ${
-                    msg.ok ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300" : "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300"
+                    msg.ok ? "bg-sky-50 text-sky-800 dark:bg-sky-500/10 dark:text-sky-300" : "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300"
                   }`}
                 >
                   {msg.ok ? <CheckCircle2 className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />} {msg.text}
@@ -575,7 +575,7 @@ export default function ComplaintPage() {
                         <button
                           type="button"
                           onClick={() => setExpandedId(expandedId === c.id ? null : c.id)}
-                          className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                          className="inline-flex items-center gap-1 font-semibold text-sky-700 hover:underline dark:text-sky-400"
                         >
                           {isBn ? "ফলো-আপ" : "Follow-up"}
                           <ChevronDown className={`h-3.5 w-3.5 transition ${expandedId === c.id ? "rotate-180" : ""}`} />

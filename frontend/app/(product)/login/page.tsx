@@ -98,7 +98,7 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto grid max-w-5xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl dark:border-white/10 dark:bg-slate-900 lg:grid-cols-2">
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-emerald-600 via-emerald-700 to-teal-900 p-10 text-white lg:flex">
+      <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-sky-600 via-sky-700 to-blue-900 p-10 text-white lg:flex">
         <div className="grid-bg pointer-events-none absolute inset-0 opacity-25" />
         <motion.div
           className="pointer-events-none absolute -bottom-20 -right-20 h-72 w-72 rounded-full bg-white/10 blur-3xl"
@@ -141,10 +141,10 @@ export default function LoginPage() {
         )}
 
         {hasSession && publicUid && (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900 dark:bg-emerald-500/10">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50 p-4 dark:border-sky-900 dark:bg-sky-500/10">
             <div>
-              <p className="text-xs font-semibold text-emerald-800 dark:text-emerald-300">{isBn ? "আপনি লগইন আছেন · UID" : "Signed in · UID"}</p>
-              <p className="font-mono text-xl font-extrabold text-emerald-900 dark:text-emerald-200">{publicUid}</p>
+              <p className="text-xs font-semibold text-sky-800 dark:text-sky-300">{isBn ? "আপনি লগইন আছেন · UID" : "Signed in · UID"}</p>
+              <p className="font-mono text-xl font-extrabold text-sky-900 dark:text-sky-200">{publicUid}</p>
             </div>
             <Link href="/hub" className="btn-primary">
               {isBn ? "হাবে যান" : "Go to hub"} <ArrowRight className="h-4 w-4" />
@@ -179,7 +179,7 @@ export default function LoginPage() {
                 {isBn ? `${email}-এ কোড পাঠানো হয়েছে। ${challenge.expires_in_minutes} মিনিটের মধ্যে ব্যবহার করুন।` : `Code sent to ${email}. Valid for ${challenge.expires_in_minutes} minutes.`}
               </p>
               {challenge.login_code && (
-                <p className="rounded-xl bg-slate-50 p-3 text-center font-mono text-2xl font-bold tracking-[0.4em] text-emerald-800 dark:bg-white/5 dark:text-emerald-300">
+                <p className="rounded-xl bg-slate-50 p-3 text-center font-mono text-2xl font-bold tracking-[0.4em] text-sky-800 dark:bg-white/5 dark:text-sky-300">
                   {challenge.login_code}
                 </p>
               )}
@@ -206,7 +206,7 @@ export default function LoginPage() {
                 <button type="button" className="font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white" onClick={() => setChallenge(null)}>
                   ← {isBn ? "ইমেইল বদলান" : "Change email"}
                 </button>
-                <a href={challenge.magic_link} className="font-semibold text-emerald-700 hover:underline dark:text-emerald-400">
+                <a href={challenge.magic_link} className="font-semibold text-sky-700 hover:underline dark:text-sky-400">
                   {isBn ? "এক ক্লিকে লগইন" : "One-click link"}
                 </a>
               </div>

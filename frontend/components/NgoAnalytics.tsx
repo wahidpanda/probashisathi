@@ -70,7 +70,7 @@ export function NgoAnalytics({ metrics, isBn }: { metrics: NgoMetrics; isBn: boo
     <div className="grid gap-4 lg:grid-cols-3">
       <div className="card p-5">
         <p className="flex items-center gap-2 text-sm font-bold text-slate-800 dark:text-slate-100">
-          <PieChart className="h-4 w-4 text-emerald-600" /> {isBn ? "অভিযোগের অবস্থা" : "Complaint status"}
+          <PieChart className="h-4 w-4 text-sky-600" /> {isBn ? "অভিযোগের অবস্থা" : "Complaint status"}
         </p>
         <div className="mt-4 flex items-center gap-5">
           <Donut entries={entries} total={total} isBn={isBn} />
@@ -126,7 +126,7 @@ export function NgoAnalytics({ metrics, isBn }: { metrics: NgoMetrics; isBn: boo
         </div>
         <div className="mt-3 h-3 overflow-hidden rounded-full bg-rose-100 dark:bg-rose-500/10">
           <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400"
+            className="h-full rounded-full bg-gradient-to-r from-sky-500 to-blue-400"
             initial={{ width: 0 }}
             animate={{ width: `${vPct}%` }}
             transition={{ duration: 0.9, ease: "easeOut" }}

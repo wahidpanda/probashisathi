@@ -55,7 +55,7 @@ function Cell({ v, highlight }: { v: V; highlight?: boolean }) {
     return (
       <span
         className={`mx-auto flex h-6 w-6 items-center justify-center rounded-full md:h-7 md:w-7 ${
-          highlight ? "bg-emerald-600 text-white shadow-md shadow-emerald-500/40" : "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
+          highlight ? "bg-sky-600 text-white shadow-md shadow-sky-500/40" : "bg-sky-100 text-sky-700 dark:bg-sky-500/15 dark:text-sky-300"
         }`}
       >
         <Check className="h-3.5 w-3.5 md:h-4 md:w-4" strokeWidth={3} />
@@ -145,7 +145,7 @@ export function MarketComparison() {
                   return (
                     <th
                       key={c.key}
-                      className={`p-1.5 text-center align-bottom md:p-4 ${us ? "bg-emerald-50 dark:bg-emerald-500/10" : ""}`}
+                      className={`p-1.5 text-center align-bottom md:p-4 ${us ? "bg-sky-50 dark:bg-sky-500/10" : ""}`}
                     >
                       <span className="flex flex-col items-center gap-1">
                         {us ? (
@@ -159,7 +159,7 @@ export function MarketComparison() {
                         )}
                         <span
                           className={`text-[9px] font-bold leading-tight md:text-xs ${
-                            us ? "text-emerald-700 dark:text-emerald-300" : "text-slate-500"
+                            us ? "text-sky-700 dark:text-sky-300" : "text-slate-500"
                           }`}
                         >
                           {isBn ? c.bn : c.en}
@@ -188,7 +188,7 @@ export function MarketComparison() {
                   {r.v.map((v, ci) => (
                     <td
                       key={ci}
-                      className={`p-1.5 text-center md:p-4 ${ci === 4 ? "bg-emerald-50/70 dark:bg-emerald-500/5" : ""}`}
+                      className={`p-1.5 text-center md:p-4 ${ci === 4 ? "bg-sky-50/70 dark:bg-sky-500/5" : ""}`}
                     >
                       <Cell v={v} highlight={ci === 4} />
                     </td>

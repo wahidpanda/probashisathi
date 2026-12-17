@@ -266,7 +266,7 @@ export default function NgoPage() {
         <div className="relative hidden flex-col justify-between bg-gradient-to-br from-slate-800 to-slate-950 p-8 text-white md:flex">
           <div className="grid-bg pointer-events-none absolute inset-0 opacity-20" />
           <div className="relative">
-            <Building2 className="h-10 w-10 text-emerald-400" />
+            <Building2 className="h-10 w-10 text-sky-400" />
             <h2 className="mt-4 text-2xl font-extrabold">{isBn ? "এনজিও পোর্টাল" : "NGO portal"}</h2>
             <p className="mt-2 text-sm text-slate-300">
               {isBn ? "আপনার নিবন্ধিত কর্মীদের কেস, অভিযোগ ও চ্যাট এক জায়গায়।" : "Your registered workers' cases, complaints and chats in one place."}
@@ -282,7 +282,7 @@ export default function NgoPage() {
               return (
                 <li key={i} className="flex items-center gap-3">
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/10">
-                    <I className="h-4 w-4 text-emerald-300" />
+                    <I className="h-4 w-4 text-sky-300" />
                   </span>
                   {text as string}
                 </li>
@@ -314,7 +314,7 @@ export default function NgoPage() {
           <button type="button" className="btn-dark w-full py-3" onClick={login} disabled={loggingIn}>
             {loggingIn && <Spinner />} {isBn ? "লগইন" : "Sign in"}
           </button>
-          <Link href="/ngo/register" className="block text-center text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-400">
+          <Link href="/ngo/register" className="block text-center text-sm font-medium text-sky-700 hover:underline dark:text-sky-400">
             {isBn ? "নতুন এনজিও নিবন্ধন করুন" : "Register a new NGO"}
           </Link>
         </div>
@@ -360,7 +360,7 @@ export default function NgoPage() {
       {metrics && (
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <Kpi icon={Users} label={isBn ? "নিবন্ধিত কর্মী" : "Workers"} value={metrics.workers} grad="from-emerald-500 to-teal-600" delay={0} />
+            <Kpi icon={Users} label={isBn ? "নিবন্ধিত কর্মী" : "Workers"} value={metrics.workers} grad="from-sky-500 to-blue-600" delay={0} />
             <Kpi icon={FileWarning} label={isBn ? "খোলা অভিযোগ" : "Open complaints"} value={metrics.complaints_open_red} grad="from-amber-500 to-orange-600" delay={0.05} />
             <Kpi icon={ShieldAlert} label={isBn ? "জরুরি লঙ্ঘন" : "Critical"} value={metrics.critical_violations} grad="from-red-500 to-rose-600" delay={0.1} />
             <Kpi icon={MessageCircle} label={isBn ? "চ্যাট (৭ দিন)" : "Chats (7d)"} value={metrics.chat_messages_7d} grad="from-sky-500 to-blue-600" delay={0.15} />
@@ -441,9 +441,9 @@ export default function NgoPage() {
           )}
           {selectedWorker && detail && !detailLoading && (
             <motion.div key={detail.worker.id} initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
-              <div className="border-b border-slate-100 bg-gradient-to-r from-emerald-50 to-white p-5 dark:border-white/5 dark:from-emerald-500/10 dark:to-transparent">
+              <div className="border-b border-slate-100 bg-gradient-to-r from-sky-50 to-white p-5 dark:border-white/5 dark:from-sky-500/10 dark:to-transparent">
                 <div className="flex flex-wrap items-center gap-4">
-                  <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-xl font-extrabold text-white shadow-lg">
+                  <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 text-xl font-extrabold text-white shadow-lg">
                     {(detail.worker.display_name || detail.worker.public_uid || "?").slice(0, 1).toUpperCase()}
                   </span>
                   <div className="min-w-0">
@@ -484,11 +484,11 @@ export default function NgoPage() {
                     type="button"
                     onClick={() => setDetailTab(key)}
                     className={`relative flex items-center gap-1.5 px-3 py-3 text-sm font-semibold transition ${
-                      detailTab === key ? "text-emerald-700 dark:text-emerald-400" : "text-slate-500 hover:text-slate-800 dark:hover:text-white"
+                      detailTab === key ? "text-sky-700 dark:text-sky-400" : "text-slate-500 hover:text-slate-800 dark:hover:text-white"
                     }`}
                   >
                     <Icon className="h-4 w-4" /> {label}
-                    {detailTab === key && <motion.span layoutId="ngo-detail-tab" className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-emerald-600" />}
+                    {detailTab === key && <motion.span layoutId="ngo-detail-tab" className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-sky-600" />}
                   </button>
                 ))}
               </div>
@@ -502,7 +502,7 @@ export default function NgoPage() {
                         key={c.id}
                         className={`rounded-2xl border p-4 transition ${
                           focusComplaint === c.id
-                            ? "border-emerald-400 ring-4 ring-emerald-500/15"
+                            ? "border-sky-400 ring-4 ring-sky-500/15"
                             : "border-slate-200 dark:border-white/10"
                         }`}
                       >
@@ -569,7 +569,7 @@ export default function NgoPage() {
                           <span
                             className={`inline-block whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-left text-sm ${
                               m.role === "user"
-                                ? "rounded-br-md bg-emerald-600 text-white"
+                                ? "rounded-br-md bg-sky-600 text-white"
                                 : "rounded-bl-md bg-slate-100 text-slate-800 dark:bg-white/10 dark:text-slate-100"
                             }`}
                           >
@@ -694,8 +694,8 @@ export default function NgoPage() {
                       onClick={() => openWorker(c.worker_id, c.id)}
                       className={`w-full rounded-xl border p-3.5 text-left transition ${
                         active
-                          ? "border-emerald-400 bg-emerald-50/70 ring-2 ring-emerald-500/20 dark:bg-emerald-500/10"
-                          : "border-slate-200 bg-white hover:border-emerald-300 hover:bg-slate-50 dark:border-white/10 dark:bg-transparent dark:hover:bg-white/5"
+                          ? "border-sky-400 bg-sky-50/70 ring-2 ring-sky-500/20 dark:bg-sky-500/10"
+                          : "border-slate-200 bg-white hover:border-sky-300 hover:bg-slate-50 dark:border-white/10 dark:bg-transparent dark:hover:bg-white/5"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
@@ -730,11 +730,11 @@ export default function NgoPage() {
                       onClick={() => openWorker(c.worker_id)}
                       className={`flex w-full items-center gap-3 rounded-xl border p-3.5 text-left transition ${
                         active
-                          ? "border-emerald-400 bg-emerald-50/70 ring-2 ring-emerald-500/20 dark:bg-emerald-500/10"
-                          : "border-slate-200 bg-white hover:border-emerald-300 hover:bg-slate-50 dark:border-white/10 dark:bg-transparent dark:hover:bg-white/5"
+                          ? "border-sky-400 bg-sky-50/70 ring-2 ring-sky-500/20 dark:bg-sky-500/10"
+                          : "border-slate-200 bg-white hover:border-sky-300 hover:bg-slate-50 dark:border-white/10 dark:bg-transparent dark:hover:bg-white/5"
                       }`}
                     >
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-sm font-bold text-white">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-sm font-bold text-white">
                         {(c.display_name || c.public_uid || "?").slice(0, 1).toUpperCase()}
                       </span>
                       <span className="min-w-0 flex-1">

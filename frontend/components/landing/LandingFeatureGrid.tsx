@@ -56,7 +56,7 @@ export function LandingFeatureGrid() {
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1 text-sm font-bold text-slate-900 dark:text-white md:text-base">
                       {isBn ? item.bn : item.en}
-                      <ArrowRight className="hidden h-4 w-4 -translate-x-1 text-emerald-500 opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100 md:block" />
+                      <ArrowRight className="hidden h-4 w-4 -translate-x-1 text-sky-500 opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100 md:block" />
                     </span>
                     <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-slate-500 md:text-sm">
                       {long ? (isBn ? long.bn : long.en) : isBn ? item.descBn : item.descEn}

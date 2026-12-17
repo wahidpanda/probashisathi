@@ -9,6 +9,8 @@ import { useLocale } from "@/components/LocaleProvider";
 import { logout, useClientSession } from "@/lib/auth-session";
 import { BrandMark } from "@/components/BrandLogo";
 import { MOBILE_NAV, NAV_ITEMS } from "@/lib/nav";
+import { SkyBackdrop } from "@/components/SkyBackdrop";
+import { InstallAppButton } from "@/components/InstallApp";
 
 const WIDE_ROUTES = ["/ngo", "/complaint"];
 
@@ -26,7 +28,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const showBack = pathname !== "/hub";
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+    <div className="relative isolate min-h-screen">
+      <SkyBackdrop fixed dense={false} />
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-slate-200/80 bg-white/90 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/90 lg:flex">
         <Link href="/" className="flex h-16 items-center border-b border-slate-100 px-5 dark:border-white/5">
           <BrandMark compact />
@@ -43,7 +46,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 href={href}
                 className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
                   active
-                    ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300"
+                    ? "bg-sky-50 text-sky-800 dark:bg-sky-500/10 dark:text-sky-300"
                     : danger
                       ? "text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
                       : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white"
@@ -59,7 +62,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   <Icon className="h-4 w-4" />
                 </span>
                 {isBn ? item.bn : item.en}
-                {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-emerald-500" />}
+                {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-sky-500" />}
               </Link>
             );
           })}
@@ -85,7 +88,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <button
                   type="button"
                   onClick={() => router.back()}
-                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:border-emerald-300 hover:text-emerald-700 dark:border-white/10 dark:text-slate-300"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:border-sky-300 hover:text-sky-700 dark:border-white/10 dark:text-slate-300"
                   aria-label={isBn ? "পিছনে" : "Back"}
                 >
                   <ArrowLeft className="h-4 w-4" />
@@ -96,6 +99,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </Link>
             </div>
             <div className="flex items-center gap-2">
+              <InstallAppButton compact />
               <LocaleSwitch />
               <ThemeToggle />
             </div>
@@ -118,7 +122,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   href={resolveHref(path)}
                   className={`flex min-w-[60px] flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[10px] font-semibold transition ${
                     active
-                      ? "text-emerald-700 dark:text-emerald-400"
+                      ? "text-sky-700 dark:text-sky-400"
                       : danger
                         ? "text-red-500"
                         : "text-slate-500 dark:text-slate-400"
@@ -126,7 +130,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 >
                   <span
                     className={`flex h-8 w-12 items-center justify-center rounded-full transition ${
-                      active ? "bg-emerald-100 dark:bg-emerald-500/15" : ""
+                      active ? "bg-sky-100 dark:bg-sky-500/15" : ""
                     }`}
                   >
                     <Icon className="h-5 w-5" />
