@@ -26,7 +26,13 @@ if (-not $loggedIn) {
 }
 
 $name = if ($env:GITHUB_REPO_NAME) { $env:GITHUB_REPO_NAME } else { "probashisathi" }
-if (git remote get-url origin 2>$null) {
+$hasOrigin = $false
+$prevEap = $ErrorActionPreference
+$ErrorActionPreference = "SilentlyContinue"
+git remote get-url origin *> $null
+if ($LASTEXITCODE -eq 0) { $hasOrigin = $true }
+$ErrorActionPreference = $prevEap
+if ($hasOrigin) {
   Write-Host "Remote origin already set. Pushing..." -ForegroundColor Cyan
   git push -u origin main
   exit 0
