@@ -2,6 +2,16 @@
 
 Recommended stack: **Vercel** (Next.js) + **Render** (FastAPI API) + **Supabase** (Postgres). All have usable free tiers for a public MVP.
 
+## Live instance (reference)
+
+| Service | URL |
+|---------|-----|
+| Web | https://frontend-brown-seven-c8g6b8lmpv.vercel.app |
+| API | https://probashisathi-api.onrender.com |
+| GitHub | https://github.com/wahidpanda/probashisathi |
+
+Render `FRONTEND_URL` must match the Vercel production URL (no trailing slash). Telegram webhook: `https://probashisathi-api.onrender.com/bots/telegram`.
+
 ## Quick provision (from your PC)
 
 After `.env` is filled (local only, never commit):

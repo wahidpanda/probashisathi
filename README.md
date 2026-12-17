@@ -1,133 +1,190 @@
-# ProbashiSathi
+# ProbashiSathi · প্রবাসী সাথী
 
-Bangla-first digital companion for Bangladeshi migrant workers: offer/fee screening, AI chat with official law citations, evidence vault, wage ledger, and complaint drafts.
+[![CI](https://github.com/wahidpanda/probashisathi/actions/workflows/ci.yml/badge.svg)](https://github.com/wahidpanda/probashisathi/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-**Live stack (free tier):** [Vercel](https://vercel.com) (web) + [Render](https://render.com) (API) + [Supabase](https://supabase.com) (Postgres).
+**Bangla-first AI companion for Bangladeshi migrant workers** — screen recruitment fees and contracts, ask questions in Bangla with official law citations, keep encrypted evidence, track wages, and draft complaints.
+
+| | |
+|---|---|
+| **Web app** | https://frontend-brown-seven-c8g6b8lmpv.vercel.app |
+| **API** | https://probashisathi-api.onrender.com |
+| **Health** | https://probashisathi-api.onrender.com/health |
+
+> This product is **not legal advice**. In an emergency call **999** or Probashi Bandhu **16135**.
+
+---
+
+## Why ProbashiSathi?
+
+Migrant workers often face unclear fees, risky contracts, and weak documentation when things go wrong. ProbashiSathi meets them in **Bangla**, compares situations to **BMET / Overseas Employment rules**, and helps preserve **evidence** if they later file with BMET, OEP, or an NGO.
+
+**Primary users:** workers abroad, families at home, NGOs and advocates.
+
+---
+
+## Features
+
+| Area | What you get |
+|------|----------------|
+| **AI chat** | Bangla/English Q&A with LangGraph agent + law references (RAG) |
+| **Offer & fee screening** | Rule engine flags excessive fees and red flags |
+| **Laws library** | Searchable BMET / OEM Act summaries |
+| **Evidence vault** | Encrypted upload of contracts and photos (when storage configured) |
+| **Wage ledger** | Track expected vs received pay by period |
+| **Complaint drafts** | AI-assisted complaint text (human review before filing) |
+| **Telegram** | Same agent via bot + optional account linking |
+| **PWA** | Installable web app, BN/EN UI |
 
 ---
 
 ## Architecture
 
+Production runs on a **free-tier-friendly** split: Vercel (frontend), Render (API), Supabase (Postgres + `pgvector`).
+
 ```mermaid
-flowchart TB
-  subgraph clients["Users"]
-    Web["Web PWA\nNext.js"]
-    TG["Telegram bot"]
-  end
-
-  subgraph vercel["Vercel (free)"]
-    Web
-  end
-
-  subgraph render["Render (free)"]
-    API["FastAPI\nLangGraph agent"]
-  end
-
-  subgraph supabase["Supabase (free)"]
-    DB[(Postgres + pgvector)]
-  end
-
-  subgraph external["External"]
-    OR["OpenRouter / Gemini / Groq"]
-  end
-
-  Web -->|"HTTPS REST\nNEXT_PUBLIC_API_URL"| API
-  TG -->|"webhook /bots/telegram"| API
-  API --> DB
-  API --> OR
+flowchart LR
+  User["Worker / family\nWeb PWA"] --> Vercel["Vercel\nNext.js 15"]
+  TG["Telegram"] --> Render["Render\nFastAPI + LangGraph"]
+  Vercel -->|REST JWT| Render
+  Render --> Supabase[(Supabase Postgres)]
+  Render --> LLM["OpenRouter / Gemini / Groq"]
 ```
 
-Nightly **database dumps** run in **GitHub Actions** (artifact storage, 90 days). See [DEPLOY.md](./DEPLOY.md).
+- **Nightly DB backups:** GitHub Actions → `pg_dump` artifact (90 days).  
+- **CI:** `pytest` + agent eval gate on every push to `main`.
+
+Details: [DEPLOY.md](./DEPLOY.md)
+
+---
+
+## Tech stack
+
+| Layer | Stack |
+|-------|--------|
+| Frontend | Next.js 15, React 19, Tailwind, PWA, Framer Motion |
+| Backend | FastAPI, SQLAlchemy, LangGraph, Celery (optional) |
+| Data | Supabase PostgreSQL, pgvector |
+| Auth | Email magic link + 6-digit code, JWT, NGO login |
+| LLM | OpenRouter (default), Gemini, Groq via unified provider |
 
 ---
 
 ## Repository layout
 
-| Path | Purpose |
-|------|---------|
-| `frontend/` | Next.js 15 app (Bangla/EN, PWA) |
-| `backend/` | FastAPI, auth, chat agent, uploads |
-| `supabase/setup.sql` | DB schema + extensions |
-| `render.yaml` | Render Blueprint for API |
-| `.github/workflows/` | CI + nightly `pg_dump` |
-| `DEPLOY.md` | Step-by-step production setup |
+```
+probashisathi/
+├── frontend/          # Next.js app (deploy root on Vercel)
+├── backend/           # FastAPI + agents + rules + RAG
+├── supabase/setup.sql # Schema bootstrap
+├── render.yaml        # Render Blueprint (API)
+├── scripts/           # Local tunnels, provision, Telegram webhook
+├── docs/TELEGRAM_BN.md
+└── .github/workflows/ # CI, nightly backup, optional Vercel deploy
+```
 
 ---
 
 ## Local development
 
-1. **Supabase** (or `docker compose up postgres`) and run `supabase/setup.sql`.
-2. Copy env templates — **never commit real keys**:
+**Prerequisites:** Node 20+, Python 3.11+, Supabase project (or Docker Postgres).
 
 ```bash
+# 1. Env (never commit secrets)
 cp .env.example .env
 cp frontend/.env.local.example frontend/.env.local
+
+# 2. Database — run supabase/setup.sql in Supabase SQL Editor
+
+# 3. API
+cd backend && py -3.11 -m pip install -e ".[dev]"
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
+
+# 4. Web
+cd frontend && npm install && npm run dev
 ```
 
-3. **API** (from repo root):
+| URL | Purpose |
+|-----|---------|
+| http://localhost:3000 | Landing |
+| http://localhost:3000/hub | App hub |
+| http://localhost:8001/health | API health |
+| http://localhost:3000/login | Magic-link login |
+
+Optional full stack: `docker compose up` (Postgres, Redis, MinIO).
+
+---
+
+## Production environment
+
+| Host | Variables |
+|------|-----------|
+| **Render** | `DATABASE_URL`, `SECRET_KEY`, `ENCRYPTION_KEY`, `OPENROUTER_API_KEY`, `FRONTEND_URL`, `API_PUBLIC_URL`, Telegram optional |
+| **Vercel** | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` |
+| **GitHub Secrets** | `DATABASE_URL` (session pooler `:5432` for backups) |
+
+Provision helper (reads local `.env` only):
+
+```powershell
+.\scripts\provision-production.ps1
+```
+
+---
+
+## Testing
 
 ```bash
 cd backend
-py -3.11 -m pip install -e ".[dev]"
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
+pytest -q
+python evals/run.py
 ```
 
-4. **Web**:
+---
+
+## Security & privacy
+
+- Secrets stay in `.env` / host dashboards — see [.gitignore](./.gitignore).  
+- Evidence paths use Fernet-style encryption when `ENCRYPTION_KEY` is set.  
+- Rotate keys if they are ever exposed in chat or logs.
+
+Generate production keys:
 
 ```bash
-cd frontend
-npm install
-npm run dev
+python -c "import secrets; print(secrets.token_hex(32))"
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 ```
 
-- Landing: http://localhost:3000  
-- Hub: http://localhost:3000/hub  
-- Health: http://localhost:8001/health  
-
-Optional: `docker compose up` for Postgres, Redis, MinIO locally.
-
 ---
 
-## Production deploy
+## Telegram
 
-Full checklist: **[DEPLOY.md](./DEPLOY.md)** (Supabase → Render API → Vercel web → GitHub backup secret).
+Bangla guide: [docs/TELEGRAM_BN.md](./docs/TELEGRAM_BN.md)
 
-Quick env mapping:
+After deploy, set `API_PUBLIC_URL` and run:
 
-| Where | Key | Purpose |
-|-------|-----|---------|
-| Render | `DATABASE_URL`, `SECRET_KEY`, `ENCRYPTION_KEY`, `OPENROUTER_API_KEY`, `FRONTEND_URL`, `API_PUBLIC_URL` | API |
-| Vercel | `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SUPABASE_*` | Browser |
-| GitHub Actions | `DATABASE_URL` (direct `5432`) | Nightly backup |
-
----
-
-## Tests
-
-```bash
-cd backend && pytest -q
-cd backend && py -3.11 evals/run.py
+```powershell
+.\scripts\set-telegram-webhook.ps1
 ```
 
-CI runs these on push/PR to `main`.
+---
+
+## Roadmap (community)
+
+- [ ] Vercel ↔ GitHub auto-deploy (connect repo in Vercel dashboard)  
+- [ ] Custom domain + Render `FRONTEND_URL` update  
+- [ ] Object storage for evidence on production (S3/MinIO)  
+- [ ] NGO dashboard hardening  
 
 ---
 
-## Security
+## Contributing
 
-- API keys and DB passwords live only in host env / GitHub **Secrets** — see `.gitignore`.
-- Generate production keys:
-
-```bash
-python -c "import secrets; print(secrets.token_hex(32))"   # SECRET_KEY
-python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"  # ENCRYPTION_KEY
-```
-
-This is **not legal advice**. Emergencies: **999** or Probashi Bandhu **16135**.
+Issues and PRs welcome on `main`. Run `pytest` before submitting. Keep changes focused; do not commit `.env` files.
 
 ---
 
-## Docs
+## Acknowledgements
 
-- Telegram (Bangla): [docs/TELEGRAM_BN.md](docs/TELEGRAM_BN.md)
-- Production Caddy example: [deploy/Caddyfile.example](deploy/Caddyfile.example)
+Built for Bangladeshi migrant workers and their families. Law corpus and rules are pointers to official sources — always verify with BMET/OEP and qualified advisers.
+
+**ProbashiSathi** — নিরাপদ বিদেশ যাত্রার ডিজিটাল সঙ্গী.
