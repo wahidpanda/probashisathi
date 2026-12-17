@@ -1,0 +1,25 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+frontend/.env.local
+frontend/.env*.local
+!frontend/.env.local.example
+
+# Dependencies & build
+node_modules/
+frontend/node_modules/
+frontend/.next/
+__pycache__/
+*.pyc
+.venv/
+backend/*.egg-info/
+.pytest_cache/
+.DS_Store
+
+# Local tunnel / test tooling (may contain tokens)
+tools/cloudflared.exe
+tools/*.log
+tools/*.err
+tools/tg.json
+tools/e2e-tg.json

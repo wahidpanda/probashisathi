@@ -1,0 +1,17 @@
+{
+  "meta": {
+    "source": "BMET / Overseas Employment and Migrants Act 2013 — verify current gazette",
+    "effective_date": "2026-01-01"
+  },
+  "caps_bdt": {
+    "SAU": 100780,
+    "QAT": 100780,
+    "UAE": 110000,
+    "OMN": 105000,
+    "KWT": 105000,
+    "MYS": 95000,
+    "SGP": 120000,
+    "DEFAULT": 100780
+  },
+  "female_domestic_cap_bdt": 0
+}

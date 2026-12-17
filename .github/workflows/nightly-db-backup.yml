@@ -1,0 +1,40 @@
+name: Nightly database backup
+
+on:
+  schedule:
+    # 00:30 Bangladesh (UTC+6) ≈ 18:30 UTC
+    - cron: "30 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pgdump:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Dump Supabase Postgres
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DATABASE_URL}" ]; then
+            echo "DATABASE_URL secret is not set. Use Supabase *direct* connection (port 5432), not the pooler."
+            exit 1
+          fi
+          PGURL="${DATABASE_URL/postgresql+psycopg/postgresql}"
+          TS=$(date -u +%Y%m%d_%H%M%S)
+          pg_dump "$PGURL" --no-owner --no-acl | gzip > "probashisathi_${TS}.sql.gz"
+          echo "BACKUP_FILE=probashisathi_${TS}.sql.gz" >> "$GITHUB_ENV"
+
+      - name: Upload artifact (90-day retention)
+        uses: actions/upload-artifact@v4
+        with:
+          name: probashisathi-db-${{ github.run_number }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 90
+          if-no-files-found: error

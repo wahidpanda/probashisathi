@@ -1,0 +1,19 @@
+{
+  "contracts": [
+    {
+      "input": {"license_number": "RL-1857", "destination": "SAU", "fee_asked": 50000, "visa_type": "work", "clauses_present": ["overtime", "food_or_allowance", "medical_care", "return_airfare", "termination_notice", "dispute_resolution"]},
+      "expect_violation_ids": []
+    },
+    {
+      "input": {"license_number": "RL-0001", "destination": "SAU", "fee_asked": 200000, "visa_type": "free visa", "payment_method": "bKash"},
+      "expect_violation_ids": ["agency_inactive", "fee_over_cap", "visa_not_work", "payment_informal"]
+    }
+  ],
+  "checkins": [
+    {
+      "contract": {"salary": 1200},
+      "checkin": {"paid": false, "same_job": true},
+      "expect": ["wage_unpaid"]
+    }
+  ]
+}

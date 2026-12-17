@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-jakarta: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900;
+  font-family: var(--font-jakarta), system-ui, sans-serif;
+}
+
+.hero-glow {
+  background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(16, 185, 129, 0.25), transparent);
+}
+
+.demo-perspective {
+  perspective: 1200px;
+}
+
+.demo-tilt {
+  transform-style: preserve-3d;
+}
+
+@media (max-width: 768px) {
+  .demo-perspective {
+    perspective: 900px;
+  }
+  .demo-tilt {
+    transform: rotateY(-4deg) rotateX(4deg) !important;
+  }
+}

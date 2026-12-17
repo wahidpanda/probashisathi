@@ -1,0 +1,18 @@
+{
+  "mandatory_clauses": [
+    "overtime",
+    "food_or_allowance",
+    "medical_care",
+    "return_airfare",
+    "termination_notice",
+    "dispute_resolution"
+  ],
+  "explanation_bn": {
+    "overtime": "অতিরিক্ত কাজের সময় ও মজুরি উল্লেখ নেই",
+    "food_or_allowance": "খাদ্য বা ভাতা উল্লেখ নেই",
+    "medical_care": "চিকিৎসা সুবিধা উল্লেখ নেই",
+    "return_airfare": "ফেরত টিকিটের দায়িত্ব উল্লেখ নেই",
+    "termination_notice": "চাকরি শেষের নোটিশ উল্লেখ নেই",
+    "dispute_resolution": "বিবাদ নিষ্পত্তির পথ উল্লেখ নেই"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "ProbashiSathi",
+  "short_name": "ProbashiSathi",
+  "description": "Migrant worker protection companion",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#047857",
+  "lang": "bn",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

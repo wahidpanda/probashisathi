@@ -1,0 +1,10 @@
+{
+  "version": "2026.01.1",
+  "sources": {
+    "agencies": "BMET RAIMS / OEP registered recruiting agencies (snapshot for MVP — refresh from raims.oep.gov.bd)",
+    "fee_caps": "Bangladesh Overseas Employment and Migrants Act 2013 Section 21 schedules and BMET notifications (illustrative caps for MVP)",
+    "clauses": "ILO General Principles for Fair Recruitment, BMET model employment contract checklist"
+  },
+  "retrieved_at": "2026-12-16",
+  "disclaimer": "MVP reference data. Verify fee caps and licenses against official OEP before production pilot."
+}

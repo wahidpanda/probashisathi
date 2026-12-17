@@ -1,0 +1,29 @@
+{
+  "visa_type_bad_keywords": [
+    "visit visa",
+    "tourist",
+    "free visa",
+    "ফ্রি ভিসা",
+    "visit",
+    "تأشيرة زيارة"
+  ],
+  "payment_bad_keywords": [
+    "bKash",
+    "bkash",
+    "Nagad",
+    "nagad",
+    "cash only",
+    "personal account",
+    "নগদ"
+  ],
+  "passport_keywords": [
+    "passport deposit",
+    "passport hold",
+    "জামানত পাসপোর্ট"
+  ],
+  "salary_benchmark_sar_monthly": {
+    "low": 800,
+    "high": 12000,
+    "suspicious_high_multiplier": 4
+  }
+}
