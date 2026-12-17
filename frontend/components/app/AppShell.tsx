@@ -2,121 +2,136 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { motion } from "framer-motion";
+import { ArrowLeft, LogIn, LogOut } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { LocaleSwitch } from "@/components/LocaleSwitch";
 import { useLocale } from "@/components/LocaleProvider";
 import { logout, useClientSession } from "@/lib/auth-session";
-import { BrandLogo } from "@/components/BrandLogo";
-import { IconAlert, IconChat } from "@/components/icons/AppIcons";
+import { BrandMark } from "@/components/BrandLogo";
+import { MOBILE_NAV, NAV_ITEMS } from "@/lib/nav";
 
-const navKeys = [
-  { href: "/hub", key: "hub" as const },
-  { href: "/chat", key: "chat" as const },
-  { href: "/emergency", key: "emergency" as const },
-  { href: "/account", key: "account" as const },
-];
+const WIDE_ROUTES = ["/ngo", "/complaint"];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { locale, setLocale, t } = useLocale();
+  const { locale } = useLocale();
+  const isBn = locale === "bn";
   const hasSession = useClientSession();
-  const labels: Record<string, string> = {
-    hub: locale === "bn" ? "হোম" : "Home",
-    chat: t.chat,
-    emergency: t.emergency,
-    account: locale === "bn" ? "অ্যাকাউন্ট" : "Account",
-  };
 
-  const showBack = pathname !== "/hub" && pathname !== "/";
+  const isActive = (href: string) =>
+    pathname === href || (href !== "/hub" && pathname.startsWith(href + "/")) || (href === "/account" && pathname === "/login");
+  const resolveHref = (href: string) => (href === "/account" && !hasSession ? "/login" : href);
+  const wide = WIDE_ROUTES.some((r) => pathname === r || pathname.startsWith(r + "/"));
+  const showBack = pathname !== "/hub";
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-emerald-50/80 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-      <header className="sticky top-0 z-40 border-b border-emerald-100/80 bg-white/80 backdrop-blur-lg dark:border-white/10 dark:bg-slate-950/80">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-3">
-          <div className="flex min-w-0 items-center gap-2">
-            {showBack && (
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className="shrink-0 rounded-lg border border-slate-200 px-2 py-1 text-sm text-slate-700 dark:border-white/15 dark:text-slate-200"
-                aria-label={locale === "bn" ? "পিছনে" : "Back"}
-              >
-                ←
-              </button>
-            )}
-            <Link href="/hub" className="flex min-w-0 items-center gap-2">
-              <BrandLogo size={32} />
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate text-base font-bold text-emerald-900 dark:text-emerald-100">{t.appNameBn}</span>
-                <span className="text-[9px] uppercase tracking-wider text-emerald-600">{t.appName}</span>
-              </span>
-            </Link>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <ThemeToggle />
-            <button
-              type="button"
-              onClick={() => setLocale("bn")}
-              className={`text-xs px-2 ${locale === "bn" ? "font-bold text-emerald-700 dark:text-emerald-400" : "text-slate-400"}`}
-            >
-              BN
-            </button>
-            <button
-              type="button"
-              onClick={() => setLocale("en")}
-              className={`text-xs px-2 ${locale === "en" ? "font-bold text-emerald-700" : "text-slate-400"}`}
-            >
-              EN
-            </button>
-            {hasSession && (
-              <button
-                type="button"
-                onClick={logout}
-                className="hidden text-xs font-medium text-red-600 md:inline"
-              >
-                {locale === "bn" ? "লগআউট" : "Logout"}
-              </button>
-            )}
-            <Link href="/ngo" className="text-xs font-medium text-slate-600 hover:text-emerald-700">
-              NGO
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <motion.main
-        key={pathname}
-        className="mx-auto max-w-3xl px-4 py-6 pb-28 md:pb-8"
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
-      >
-        {children}
-      </motion.main>
-
-      <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-emerald-100 bg-white/95 px-2 py-2 backdrop-blur-lg dark:border-white/10 dark:bg-slate-950/95 md:hidden">
-        <ul className="mx-auto flex max-w-lg justify-around">
-          {navKeys.map((item) => {
-            const href = item.key === "account" && !hasSession ? "/login" : item.href;
-            const active =
-              pathname === href ||
-              (item.key === "account" && (pathname === "/login" || pathname === "/account"));
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-slate-200/80 bg-white/90 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/90 lg:flex">
+        <Link href="/" className="flex h-16 items-center border-b border-slate-100 px-5 dark:border-white/5">
+          <BrandMark compact />
+        </Link>
+        <nav className="flex-1 space-y-0.5 overflow-y-auto p-3">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const href = resolveHref(item.href);
+            const active = isActive(item.href);
+            const danger = item.href === "/emergency";
             return (
-              <li key={item.href}>
-                <Link
-                  href={href}
-                  className={`flex flex-col items-center rounded-xl px-3 py-1 text-[10px] ${
-                    active ? "text-emerald-700 font-semibold" : "text-slate-500"
+              <Link
+                key={item.href}
+                href={href}
+                className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                  active
+                    ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300"
+                    : danger
+                      ? "text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white"
+                }`}
+              >
+                <span
+                  className={`flex h-8 w-8 items-center justify-center rounded-lg transition ${
+                    active
+                      ? `bg-gradient-to-br text-white shadow-md ${item.grad}`
+                      : "bg-slate-100 text-slate-500 group-hover:bg-white dark:bg-white/5 dark:text-slate-400"
                   }`}
                 >
-                  <span className="text-lg">
-                    {item.key === "hub" && <BrandLogo size={22} />}
-                    {item.key === "chat" && <IconChat className="h-5 w-5" />}
-                    {item.key === "emergency" && <IconAlert className="h-5 w-5 text-red-600" />}
-                    {item.key === "account" && "👤"}
+                  <Icon className="h-4 w-4" />
+                </span>
+                {isBn ? item.bn : item.en}
+                {active && <span className="ml-auto h-1.5 w-1.5 rounded-full bg-emerald-500" />}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="border-t border-slate-100 p-3 dark:border-white/5">
+          {hasSession ? (
+            <button type="button" onClick={logout} className="btn-outline w-full">
+              <LogOut className="h-4 w-4" /> {isBn ? "লগআউট" : "Log out"}
+            </button>
+          ) : (
+            <Link href="/login" className="btn-primary w-full">
+              <LogIn className="h-4 w-4" /> {isBn ? "লগইন" : "Log in"}
+            </Link>
+          )}
+        </div>
+      </aside>
+
+      <div className="lg:pl-64">
+        <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/80 backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/80">
+          <div className="flex h-16 items-center justify-between gap-3 px-4 md:px-6">
+            <div className="flex min-w-0 items-center gap-2">
+              {showBack && (
+                <button
+                  type="button"
+                  onClick={() => router.back()}
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 transition hover:border-emerald-300 hover:text-emerald-700 dark:border-white/10 dark:text-slate-300"
+                  aria-label={isBn ? "পিছনে" : "Back"}
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </button>
+              )}
+              <Link href="/hub" className="lg:hidden">
+                <BrandMark compact />
+              </Link>
+            </div>
+            <div className="flex items-center gap-2">
+              <LocaleSwitch />
+              <ThemeToggle />
+            </div>
+          </div>
+        </header>
+
+        <main className={`mx-auto px-4 py-6 pb-28 md:px-6 lg:pb-10 ${wide ? "max-w-7xl" : "max-w-5xl"}`}>{children}</main>
+      </div>
+
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl dark:border-white/10 dark:bg-slate-950/95 lg:hidden">
+        <ul className="mx-auto flex max-w-lg justify-around px-1 py-1.5">
+          {MOBILE_NAV.map((path) => {
+            const item = NAV_ITEMS.find((n) => n.href === path)!;
+            const Icon = item.icon;
+            const active = isActive(item.href);
+            const danger = path === "/emergency";
+            return (
+              <li key={path}>
+                <Link
+                  href={resolveHref(path)}
+                  className={`flex min-w-[60px] flex-col items-center gap-0.5 rounded-xl px-2 py-1.5 text-[10px] font-semibold transition ${
+                    active
+                      ? "text-emerald-700 dark:text-emerald-400"
+                      : danger
+                        ? "text-red-500"
+                        : "text-slate-500 dark:text-slate-400"
+                  }`}
+                >
+                  <span
+                    className={`flex h-8 w-12 items-center justify-center rounded-full transition ${
+                      active ? "bg-emerald-100 dark:bg-emerald-500/15" : ""
+                    }`}
+                  >
+                    <Icon className="h-5 w-5" />
                   </span>
-                  {labels[item.key]}
+                  {isBn ? item.bn : item.en}
                 </Link>
               </li>
             );

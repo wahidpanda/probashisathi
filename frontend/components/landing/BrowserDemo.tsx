@@ -2,6 +2,7 @@
 
 import { motion, AnimatePresence } from "framer-motion";
 import { useEffect, useState } from "react";
+import { Paperclip } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
 
 type Scene =
@@ -115,7 +116,7 @@ function SceneBody({ scene, isBn }: { scene: Scene; isBn: boolean }) {
     return (
       <div className="p-4 min-h-[200px]">
         <div className="rounded-xl border-2 border-dashed border-violet-300 bg-violet-50 p-6 text-center">
-          <p className="text-2xl">📎</p>
+          <Paperclip className="mx-auto h-7 w-7 text-violet-500" />
           <p className="mt-2 text-xs font-medium text-violet-900">
             {isBn ? "চুক্তি · রসিদ · চ্যাট স্ক্রিন" : "Contract · receipt · screenshots"}
           </p>

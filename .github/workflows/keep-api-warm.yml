@@ -1,0 +1,14 @@
+# Render free instances sleep after ~15 min idle; a cold start makes the first click take 30s+.
+name: Keep API warm
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping /health
+        run: curl -fsS --max-time 60 https://probashisathi-api.onrender.com/health || true

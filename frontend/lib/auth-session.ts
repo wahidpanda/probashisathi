@@ -24,18 +24,50 @@ export type UserMe = {
   needs_ngo_selection: boolean;
 };
 
+let meCache: { token: string; promise: Promise<UserMe | null> } | null = null;
+
+export function clearMeCache() {
+  meCache = null;
+}
+
 export function logout() {
   if (typeof window !== "undefined") {
     localStorage.removeItem("access_token");
+    clearMeCache();
     window.location.href = "/login";
   }
 }
 
-export async function fetchMe(): Promise<UserMe | null> {
-  if (!getToken()) return null;
-  try {
-    return await api<UserMe>("/auth/me");
-  } catch {
+export async function fetchMe(opts: { fresh?: boolean } = {}): Promise<UserMe | null> {
+  const token = getToken();
+  if (!token) return null;
+  if (!opts.fresh && meCache && meCache.token === token) return meCache.promise;
+  const promise = api<UserMe>("/auth/me").catch(() => {
+    meCache = null;
     return null;
-  }
+  });
+  meCache = { token, promise };
+  return promise;
+}
+
+/** Cached current user; `loading` is true only while the first request is in flight. */
+export function useMe() {
+  const [me, setMe] = useState<UserMe | null>(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let alive = true;
+    if (!getToken()) {
+      setLoading(false);
+      return;
+    }
+    fetchMe().then((u) => {
+      if (!alive) return;
+      setMe(u);
+      setLoading(false);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return { me, loading };
 }

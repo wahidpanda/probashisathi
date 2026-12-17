@@ -2,59 +2,65 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
+import { ArrowRight } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
-import { IconAlert, IconChat, IconFile, IconLaw, IconShield } from "@/components/icons/AppIcons";
+import { NAV_ITEMS } from "@/lib/nav";
 
-const ITEMS = [
-  { href: "/chat", Icon: IconChat, grad: "from-emerald-500 to-teal-600" },
-  { href: "/laws", Icon: IconLaw, grad: "from-teal-600 to-cyan-600" },
-  { href: "/emergency", Icon: IconAlert, grad: "from-red-500 to-rose-600" },
-  { href: "/contract", Icon: IconFile, grad: "from-slate-600 to-slate-800" },
-  { href: "/wage", Icon: IconShield, grad: "from-amber-500 to-orange-600" },
-  { href: "/evidence", Icon: IconFile, grad: "from-violet-500 to-purple-600" },
-  { href: "/complaint", Icon: IconShield, grad: "from-sky-500 to-blue-600" },
-  { href: "/account", Icon: IconShield, grad: "from-emerald-700 to-emerald-900" },
-  { href: "/ngo", Icon: IconShield, grad: "from-slate-700 to-slate-900" },
-] as const;
-
-const LABELS_BN = ["চ্যাট", "আইন", "জরুরি", "চুক্তি", "মজুরি", "প্রমাণ", "অভিযোগ", "অ্যাকাউন্ট", "এনজিও"];
-const LABELS_EN = ["Chat", "Laws", "Emergency", "Contract", "Wage", "Evidence", "Complaint", "Account", "NGO"];
+const LONG: Record<string, { bn: string; en: string }> = {
+  "/chat": { bn: "বাংলায় প্রশ্ন করুন, আইনের সূত্রসহ উত্তর পান", en: "Ask in Bangla, get law-cited answers" },
+  "/laws": { bn: "BMET, OEP ও বৈদেশিক কর্মসংস্থান আইন খুঁজুন", en: "Search BMET, OEP and overseas employment law" },
+  "/complaint": { bn: "রেডি টেমপ্লেটে অভিযোগ, এনজিও রিভিউ", en: "Template complaints with NGO review" },
+  "/evidence": { bn: "চুক্তি ও রসিদ এনক্রিপ্টেড সংরক্ষণ", en: "Contracts & receipts stored encrypted" },
+  "/contract": { bn: "চুক্তির ছবি দিন, ঝুঁকি দেখুন", en: "Upload a contract, see the risks" },
+  "/wage": { bn: "প্রতি মাসের মজুরি ও বকেয়া হিসাব", en: "Track monthly pay and arrears" },
+  "/emergency": { bn: "এক ট্যাপে ৯৯৯ ও প্রবাসী বন্ধু ১৬১৩৫", en: "One tap to 999 and Probashi Bandhu 16135" },
+  "/account": { bn: "UID দিয়ে টেলিগ্রাম বট লিংক", en: "Link the Telegram bot with your UID" },
+  "/ngo": { bn: "এনজিওর জন্য কেস ও অ্যানালিটিক্স", en: "Cases and analytics for NGOs" },
+};
 
 export function LandingFeatureGrid() {
-  const { locale, t } = useLocale();
+  const { locale } = useLocale();
   const isBn = locale === "bn";
-  const labels = isBn ? LABELS_BN : LABELS_EN;
+  const items = NAV_ITEMS.filter((n) => n.href !== "/hub");
 
   return (
-    <section className="py-14">
-      <div className="mx-auto max-w-5xl px-4">
-        <h2 className="text-center text-2xl font-bold text-slate-900 dark:text-white">{t.featureTitle}</h2>
-        <p className="mt-1 text-center text-xs text-slate-500">
-          {isBn ? "এক স্ক্রিনে সব সেবা — কার্ডে ক্লিক করুন" : "All services on one screen — tap a card"}
-        </p>
-        <div className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-3 md:gap-3">
-          {ITEMS.map((item, i) => {
-            const Icon = item.Icon;
-            const label =
-              i === 0
-                ? t.chat
-                : i === 4
-                  ? t.wage
-                  : i === 5
-                    ? t.evidence
-                    : i === 6
-                      ? t.complaint
-                      : labels[i];
+    <section id="features" className="scroll-mt-20 py-16 md:py-24">
+      <div className="mx-auto max-w-6xl px-4">
+        <div className="mx-auto max-w-2xl text-center">
+          <span className="chip bg-violet-100 text-violet-800 dark:bg-violet-500/10 dark:text-violet-300">
+            {isBn ? "সব ফিচার" : "All features"}
+          </span>
+          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white md:text-4xl">
+            {isBn ? "এক অ্যাপে সব সুরক্ষা" : "Every safeguard in one app"}
+          </h2>
+        </div>
+        <div className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
+          {items.map((item, i) => {
+            const Icon = item.icon;
+            const long = LONG[item.href];
             return (
-              <motion.div key={item.href} initial={{ opacity: 0, scale: 0.95 }} whileInView={{ opacity: 1, scale: 1 }} viewport={{ once: true }} transition={{ delay: i * 0.03 }}>
-                <Link
-                  href={item.href}
-                  className="flex h-[88px] flex-col justify-between rounded-xl border border-slate-200 bg-white p-2.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-white/10 dark:bg-slate-900"
-                >
-                  <div className={`flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br ${item.grad} text-white`}>
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <span className="text-[11px] font-bold leading-tight text-slate-800 dark:text-slate-100">{label}</span>
+              <motion.div
+                key={item.href}
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.04 }}
+              >
+                <Link href={item.href} className="card card-hover group flex h-full items-start gap-3 p-3.5 md:gap-4 md:p-5">
+                  <span
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-white shadow-md md:h-12 md:w-12 ${item.grad}`}
+                  >
+                    <Icon className="h-5 w-5 md:h-6 md:w-6" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-1 text-sm font-bold text-slate-900 dark:text-white md:text-base">
+                      {isBn ? item.bn : item.en}
+                      <ArrowRight className="hidden h-4 w-4 -translate-x-1 text-emerald-500 opacity-0 transition group-hover:translate-x-0 group-hover:opacity-100 md:block" />
+                    </span>
+                    <span className="mt-0.5 line-clamp-2 block text-[11px] leading-snug text-slate-500 md:text-sm">
+                      {long ? (isBn ? long.bn : long.en) : isBn ? item.descBn : item.descEn}
+                    </span>
+                  </span>
                 </Link>
               </motion.div>
             );

@@ -1,25 +1,51 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
+const DEFAULT_TIMEOUT_MS = 45_000;
 
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;
   return localStorage.getItem("access_token");
 }
 
-export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function api<T>(
+  path: string,
+  init: RequestInit & { timeoutMs?: number } = {}
+): Promise<T> {
+  const { timeoutMs = DEFAULT_TIMEOUT_MS, ...rest } = init;
   const headers: Record<string, string> = {
-    ...(init.headers as Record<string, string>),
+    ...(rest.headers as Record<string, string>),
   };
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
-  if (!(init.body instanceof FormData)) {
+  if (!(rest.body instanceof FormData)) {
     headers["Content-Type"] = "application/json";
   }
-  const res = await fetch(`${API_URL}${path}`, { ...init, headers });
-  if (!res.ok) {
-    const raw = await res.text();
-    throw new Error(formatApiError(raw, res.status));
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${API_URL}${path}`, { ...rest, headers, signal: rest.signal ?? controller.signal });
+    if (!res.ok) {
+      const raw = await res.text();
+      throw new Error(formatApiError(raw, res.status));
+    }
+    return res.json();
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") {
+      throw new Error("Server is taking too long. Please try again.");
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
   }
-  return res.json();
+}
+
+let warmed = false;
+
+/** Fire-and-forget ping so a sleeping API host starts waking before the user needs it. */
+export function warmApi() {
+  if (warmed || typeof window === "undefined") return;
+  warmed = true;
+  fetch(`${API_URL}/health`, { cache: "no-store" }).catch(() => undefined);
 }
 
 /** User-facing message from FastAPI JSON or plain text. */

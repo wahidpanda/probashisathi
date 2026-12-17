@@ -16,26 +16,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (saved === "day" || saved === "night") setThemeState(saved);
   }, []);
 
-  const apply = useCallback((t: Theme) => {
+  const setTheme = useCallback((t: Theme) => {
+    setThemeState(t);
     document.documentElement.classList.toggle("dark", t === "night");
     localStorage.setItem("theme", t);
   }, []);
 
-  const setTheme = useCallback(
-    (t: Theme) => {
-      setThemeState(t);
-      apply(t);
-    },
-    [apply],
-  );
-
   const toggle = useCallback(() => {
     setTheme(theme === "day" ? "night" : "day");
   }, [theme, setTheme]);
-
-  useEffect(() => {
-    apply(theme);
-  }, [theme, apply]);
 
   const value = useMemo(() => ({ theme, setTheme, toggle }), [theme, setTheme, toggle]);
 

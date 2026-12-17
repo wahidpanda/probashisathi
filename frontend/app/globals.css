@@ -7,12 +7,58 @@
 }
 
 body {
-  @apply bg-slate-50 text-slate-900;
-  font-family: var(--font-jakarta), system-ui, sans-serif;
+  @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+  font-family: var(--font-jakarta), "Noto Sans Bengali", system-ui, sans-serif;
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm shadow-slate-200/60 dark:border-white/10 dark:bg-slate-900/70 dark:shadow-none;
+  }
+  .card-hover {
+    @apply transition duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg hover:shadow-emerald-500/10 dark:hover:border-emerald-700;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-emerald-600 text-white shadow-md shadow-emerald-600/25 hover:bg-emerald-500;
+  }
+  .btn-dark {
+    @apply btn bg-slate-900 text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200;
+  }
+  .btn-outline {
+    @apply btn border border-slate-200 bg-white text-slate-700 hover:border-emerald-300 hover:text-emerald-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200;
+  }
+  .btn-danger {
+    @apply btn border border-red-200 bg-red-50 text-red-700 hover:bg-red-100 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300;
+  }
+  .input {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 dark:border-white/10 dark:bg-slate-950 dark:text-white;
+  }
+  .label {
+    @apply mb-1.5 block text-xs font-semibold text-slate-600 dark:text-slate-300;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold;
+  }
+  .skeleton {
+    @apply animate-pulse rounded-xl bg-slate-200/80 dark:bg-white/10;
+  }
 }
 
 .hero-glow {
-  background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(16, 185, 129, 0.25), transparent);
+  background:
+    radial-gradient(ellipse 70% 50% at 20% 0%, rgba(16, 185, 129, 0.18), transparent),
+    radial-gradient(ellipse 50% 40% at 90% 20%, rgba(14, 165, 233, 0.14), transparent);
+}
+
+.grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: radial-gradient(ellipse at center, black 40%, transparent 75%);
 }
 
 .demo-perspective {
@@ -24,10 +70,7 @@ body {
 }
 
 @media (max-width: 768px) {
-  .demo-perspective {
-    perspective: 900px;
-  }
   .demo-tilt {
-    transform: rotateY(-4deg) rotateX(4deg) !important;
+    transform: none !important;
   }
 }

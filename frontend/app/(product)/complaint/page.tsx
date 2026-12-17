@@ -1,9 +1,29 @@
 "use client";
 
-import { api, getToken } from "@/lib/api";
+import { api, API_URL, getToken } from "@/lib/api";
 import { useLocale } from "@/components/LocaleProvider";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import type { LucideIcon } from "lucide-react";
+import {
+  AlertTriangle,
+  Banknote,
+  CheckCircle2,
+  Clock3,
+  FilePenLine,
+  FileSignature,
+  FileWarning,
+  HandMetal,
+  Inbox,
+  Paperclip,
+  PenSquare,
+  Save,
+  Send,
+  UploadCloud,
+  X,
+} from "lucide-react";
+import { EmptyState, PageHeader, Spinner, STATUS_META, StatusBadge } from "@/components/ui";
 
 type Template = {
   key: string;
@@ -21,12 +41,24 @@ type Complaint = {
   draft_md?: string;
   evidence_ids?: string[];
   template_key?: string;
+  ngo_notes?: string | null;
+  created_at?: string;
 };
+
+const TEMPLATE_ICONS: Record<string, LucideIcon> = {
+  unpaid_wage: Banknote,
+  illegal_fee: AlertTriangle,
+  contract_breach: FileSignature,
+  harassment: HandMetal,
+};
+
+const FILTERS = ["all", "pending_review", "approved", "submitted", "draft"] as const;
 
 export default function ComplaintPage() {
   const { locale } = useLocale();
   const isBn = locale === "bn";
   const [items, setItems] = useState<Complaint[]>([]);
+  const [listLoading, setListLoading] = useState(true);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [legalBn, setLegalBn] = useState("");
   const [legalEn, setLegalEn] = useState("");
@@ -35,28 +67,32 @@ export default function ComplaintPage() {
   const [templateKey, setTemplateKey] = useState<string | null>(null);
   const [legalAck, setLegalAck] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"draft" | "send" | null>(null);
   const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [evidenceIds, setEvidenceIds] = useState<string[]>([]);
-  const [msg, setMsg] = useState("");
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
+  const [hasSession, setHasSession] = useState(false);
+  const [mobileView, setMobileView] = useState<"form" | "list">("form");
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
-    const t = await api<{
-      templates: Template[];
-      legal_notice_bn: string;
-      legal_notice_en: string;
-    }>("/complaints/templates");
+    const authed = !!getToken();
+    setHasSession(authed);
+    const [t, list] = await Promise.all([
+      api<{ templates: Template[]; legal_notice_bn: string; legal_notice_en: string }>("/complaints/templates"),
+      authed ? api<Complaint[]>("/complaints/").catch(() => []) : Promise.resolve([] as Complaint[]),
+    ]);
     setTemplates(t.templates);
     setLegalBn(t.legal_notice_bn);
     setLegalEn(t.legal_notice_en);
-    if (getToken()) {
-      setItems(await api("/complaints/"));
-    }
+    setItems(list);
   }, []);
 
   useEffect(() => {
-    load().catch(() => undefined);
+    load()
+      .catch(() => undefined)
+      .finally(() => setListLoading(false));
   }, [load]);
 
   function applyTemplate(t: Template) {
@@ -73,24 +109,30 @@ export default function ComplaintPage() {
     setChannel(c.channel);
     setEvidenceIds(c.evidence_ids || []);
     setTemplateKey(c.template_key || null);
+    setMobileView("form");
     window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function resetForm() {
+    setEditingId(null);
+    setDraft("");
+    setEvidenceIds([]);
+    setTemplateKey(null);
   }
 
   async function uploadFile(file: File) {
     const token = getToken();
     if (!token) {
-      setMsg(isBn ? "লগইন করুন" : "Please log in");
+      setMsg({ ok: false, text: isBn ? "আগে লগইন করুন" : "Please log in first" });
       return;
     }
     setUploadPct(0);
-    setMsg(isBn ? "আপলোড হচ্ছে…" : "Uploading…");
     const fd = new FormData();
     fd.append("file", file);
     fd.append("file_type", file.type.startsWith("image/") ? "image" : "document");
-
-    await new Promise<void>((resolve, reject) => {
+    await new Promise<void>((resolve) => {
       const xhr = new XMLHttpRequest();
-      xhr.open("POST", `${apiUrl}/uploads/evidence`);
+      xhr.open("POST", `${API_URL}/uploads/evidence`);
       xhr.setRequestHeader("Authorization", `Bearer ${token}`);
       xhr.upload.onprogress = (e) => {
         if (e.lengthComputable) setUploadPct(Math.round((e.loaded / e.total) * 100));
@@ -99,19 +141,17 @@ export default function ComplaintPage() {
         if (xhr.status >= 200 && xhr.status < 300) {
           const data = JSON.parse(xhr.responseText) as { id: string };
           setEvidenceIds((ids) => [...ids, data.id]);
-          setUploadPct(100);
-          setMsg(isBn ? "✓ প্রমাণ সংযুক্ত হয়েছে" : "✓ Evidence attached");
-          resolve();
+          setMsg({ ok: true, text: isBn ? "প্রমাণ সংযুক্ত হয়েছে" : "Evidence attached" });
         } else {
-          setMsg(xhr.responseText || "Upload failed");
-          setUploadPct(null);
-          reject();
+          setMsg({ ok: false, text: xhr.responseText || "Upload failed" });
         }
+        setUploadPct(null);
+        resolve();
       };
       xhr.onerror = () => {
-        setMsg(isBn ? "আপলোড ব্যর্থ" : "Upload failed");
+        setMsg({ ok: false, text: isBn ? "আপলোড ব্যর্থ" : "Upload failed" });
         setUploadPct(null);
-        reject();
+        resolve();
       };
       xhr.send(fd);
     });
@@ -119,25 +159,24 @@ export default function ComplaintPage() {
 
   async function save(submitForReview: boolean) {
     if (!getToken()) {
-      setMsg(isBn ? "লগইন করুন" : "Log in first");
+      setMsg({ ok: false, text: isBn ? "আগে লগইন করুন" : "Log in first" });
+      return;
+    }
+    if (!draft.trim()) {
+      setMsg({ ok: false, text: isBn ? "অভিযোগের বিবরণ লিখুন" : "Write the complaint details" });
       return;
     }
     if (!legalAck && !editingId) {
-      setMsg(isBn ? "সতর্কতা টিক দিন" : "Check the legal notice");
+      setMsg({ ok: false, text: isBn ? "আইনি সতর্কতায় টিক দিন" : "Please accept the legal notice" });
       return;
     }
-    setBusy(true);
-    setMsg("");
+    setBusy(submitForReview ? "send" : "draft");
+    setMsg(null);
     try {
       if (editingId) {
         await api(`/complaints/${editingId}`, {
           method: "PATCH",
-          body: JSON.stringify({
-            draft_md: draft,
-            channel,
-            evidence_ids: evidenceIds,
-            submit_for_review: submitForReview,
-          }),
+          body: JSON.stringify({ draft_md: draft, channel, evidence_ids: evidenceIds, submit_for_review: submitForReview }),
         });
       } else {
         await api("/complaints/", {
@@ -152,186 +191,302 @@ export default function ComplaintPage() {
           }),
         });
       }
-      setDraft("");
-      setEditingId(null);
-      setEvidenceIds([]);
+      resetForm();
       setLegalAck(false);
       setItems(await api("/complaints/"));
-      setMsg(submitForReview ? (isBn ? "এনজিওর কাছে পাঠানো হয়েছে" : "Sent to NGO") : isBn ? "খসড়া সেভ" : "Draft saved");
+      setMobileView("list");
+      setMsg({
+        ok: true,
+        text: submitForReview ? (isBn ? "এনজিওর কাছে পাঠানো হয়েছে" : "Sent to your NGO") : isBn ? "খসড়া সেভ হয়েছে" : "Draft saved",
+      });
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
 
-  const statusOrder = ["draft", "pending_review", "approved", "submitted"] as const;
-  const statusLabel: Record<string, { bn: string; en: string; ring: string }> = {
-    draft: { bn: "খসড়া", en: "Draft", ring: "ring-slate-300" },
-    pending_review: { bn: "পেন্ডিং", en: "Pending", ring: "ring-red-400" },
-    approved: { bn: "অনুমোদিত", en: "Approved", ring: "ring-orange-400" },
-    submitted: { bn: "জমা", en: "Submitted", ring: "ring-emerald-500" },
-  };
-
-  function ComplaintMini({ c }: { c: Complaint }) {
-    const st = statusLabel[c.status] || statusLabel.draft;
-    return (
-      <article
-        className={`rounded-xl border p-3 text-sm shadow-sm ring-2 ${st.ring} ${
-          c.status === "submitted"
-            ? "border-emerald-200 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30"
-            : c.status === "pending_review" || c.status === "draft"
-              ? "border-red-100 bg-red-50/40 dark:border-red-900/40 dark:bg-red-950/20"
-              : "border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900/80"
-        }`}
-      >
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-bold uppercase text-slate-600">{isBn ? st.bn : st.en}</span>
-          <span className="text-[10px] text-slate-400">{c.channel}</span>
-        </div>
-        <pre className="mt-2 max-h-28 overflow-y-auto whitespace-pre-wrap text-xs leading-relaxed">{c.draft_md}</pre>
-        {(c.evidence_ids?.length ?? 0) > 0 && (
-          <p className="mt-1 text-[10px] text-emerald-700">
-            {c.evidence_ids?.length} {isBn ? "প্রমাণ" : "files"}
-          </p>
-        )}
-        {(c.status === "draft" || c.status === "pending_review") && (
-          <button type="button" className="mt-2 text-xs font-medium text-sky-700 underline" onClick={() => startEdit(c)}>
-            {isBn ? "সম্পাদনা" : "Edit"}
-          </button>
-        )}
-      </article>
-    );
-  }
+  const counts = useMemo(() => {
+    const c: Record<string, number> = { all: items.length };
+    items.forEach((i) => (c[i.status] = (c[i.status] ?? 0) + 1));
+    return c;
+  }, [items]);
+  const visible = filter === "all" ? items : items.filter((i) => i.status === filter);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold text-emerald-950 dark:text-emerald-100">
-        {isBn ? "অভিযোগ" : "Complaints"}
-      </h1>
+    <div>
+      <PageHeader
+        icon={FileWarning}
+        tone="sky"
+        title={isBn ? "অভিযোগ" : "Complaints"}
+        subtitle={isBn ? "টেমপ্লেট বেছে নিন, প্রমাণ জুড়ুন, এনজিওতে পাঠান" : "Pick a template, attach proof, send to your NGO"}
+      />
 
-      <div className="lg:grid lg:grid-cols-[1fr_minmax(260px,340px)] lg:items-start lg:gap-6">
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {templates.map((t) => (
-              <button
-                key={t.key}
-                type="button"
-                onClick={() => applyTemplate(t)}
-                className="rounded-xl border border-sky-200 bg-sky-50 px-2 py-2 text-left text-xs font-semibold text-sky-900 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-100"
-              >
-                {isBn ? t.title_bn : t.title_en}
-              </button>
-            ))}
-          </div>
-
-      <section className="rounded-2xl border border-amber-300 bg-amber-50/90 p-4 text-sm dark:border-amber-800 dark:bg-amber-950/30">
-        <p className="whitespace-pre-wrap text-amber-950 dark:text-amber-100">{isBn ? legalBn : legalEn}</p>
-        <label className="mt-3 flex cursor-pointer items-start gap-2 text-xs">
-          <input type="checkbox" checked={legalAck} onChange={(e) => setLegalAck(e.target.checked)} className="mt-1" />
-          <span>
-            {isBn
-              ? "আমি বুঝেছি — সত্য তথ্য ও প্রমাণ দেব; মিথ্যা অভিযোগের দায় আমার।"
-              : "I understand — I will submit truthful facts and evidence."}
-          </span>
-        </label>
-      </section>
-
-      <section className="space-y-3 rounded-2xl border bg-white p-4 dark:border-white/10 dark:bg-slate-900/80">
-        <p className="text-xs font-medium text-slate-500">
-          {editingId ? (isBn ? "সম্পাদনা" : "Editing") : isBn ? "নতুন খসড়া" : "New draft"}
-        </p>
-        <select
-          value={channel}
-          onChange={(e) => setChannel(e.target.value)}
-          className="w-full rounded-lg border p-2 text-sm dark:border-white/10 dark:bg-slate-950"
-        >
-          <option value="OEP">OEP</option>
-          <option value="BMET">BMET</option>
-        </select>
-        <textarea
-          className="min-h-[200px] w-full rounded-xl border p-3 text-sm dark:border-white/10 dark:bg-slate-950"
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={isBn ? "ঘটনা, তারিখ, প্রমাণ…" : "Facts, dates, evidence…"}
-        />
-        <input
-          type="file"
-          accept="image/*,.pdf"
-          className="block w-full text-xs"
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) uploadFile(f).catch(() => undefined);
-          }}
-        />
-        {uploadPct !== null && (
-          <div className="h-2 overflow-hidden rounded-full bg-slate-200">
-            <div
-              className="h-full bg-emerald-600 transition-all duration-300"
-              style={{ width: `${uploadPct}%` }}
-            />
-          </div>
-        )}
-        {evidenceIds.length > 0 && (
-          <p className="text-xs text-emerald-700">
-            {isBn ? "সংযুক্ত ফাইল" : "Attached"}: {evidenceIds.length}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
+      <div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-white/5 lg:hidden">
+        {(
+          [
+            ["form", PenSquare, isBn ? "নতুন অভিযোগ" : "New complaint"],
+            ["list", Inbox, `${isBn ? "আমার অভিযোগ" : "My complaints"} (${items.length})`],
+          ] as ["form" | "list", LucideIcon, string][]
+        ).map(([key, Icon, label]) => (
           <button
+            key={key}
             type="button"
-            disabled={busy}
-            onClick={() => save(false)}
-            className="rounded-xl bg-slate-700 px-4 py-2 text-sm text-white disabled:opacity-50"
+            onClick={() => setMobileView(key)}
+            className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold transition ${
+              mobileView === key ? "bg-white text-slate-900 shadow dark:bg-slate-800 dark:text-white" : "text-slate-500"
+            }`}
           >
-            {busy ? "…" : isBn ? "খসড়া সেভ" : "Save draft"}
+            <Icon className="h-4 w-4" /> {label}
           </button>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => save(true)}
-            className="rounded-xl bg-emerald-700 px-4 py-2 text-sm text-white disabled:opacity-50"
-          >
-            {isBn ? "এনজিওতে পাঠান" : "Send to NGO"}
-          </button>
-        </div>
-        {msg && <p className="text-sm text-slate-600">{msg}</p>}
-        {!getToken() && (
-          <Link href="/login" className="text-sm text-emerald-700 underline">
-            {isBn ? "লগইন" : "Login"}
-          </Link>
-        )}
-      </section>
-        </div>
+        ))}
+      </div>
 
-        <aside className="sticky top-20 space-y-3 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
-          <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-            {isBn ? "আমার অভিযোগ" : "My complaints"}
-          </h2>
-          <div className="flex flex-wrap gap-1.5">
-            {statusOrder.map((s) => {
-              const n = items.filter((c) => c.status === s).length;
-              if (!n) return null;
-              const st = statusLabel[s];
-              return (
-                <span
-                  key={s}
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ring-2 ${st.ring} bg-white dark:bg-slate-900`}
-                >
-                  {isBn ? st.bn : st.en}: {n}
-                </span>
-              );
-            })}
-          </div>
-          <div className="space-y-2">
-            {items.length === 0 && (
-              <p className="rounded-xl border border-dashed p-4 text-center text-xs text-slate-500">
-                {isBn ? "এখনো কোনো অভিযোগ নেই" : "No complaints yet"}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+        {/* Form — left */}
+        <div className={`space-y-5 ${mobileView === "list" ? "hidden lg:block" : ""}`}>
+          <section>
+            <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-slate-500">
+              {isBn ? "১. টেমপ্লেট বেছে নিন" : "1. Choose a template"}
+            </p>
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              {templates.length === 0 && Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton h-24" />)}
+              {templates.map((t) => {
+                const Icon = TEMPLATE_ICONS[t.key] ?? FilePenLine;
+                const active = templateKey === t.key;
+                return (
+                  <button
+                    key={t.key}
+                    type="button"
+                    onClick={() => applyTemplate(t)}
+                    className={`card card-hover flex flex-col items-start gap-2 p-3.5 text-left ${
+                      active ? "border-sky-400 ring-4 ring-sky-500/15 dark:border-sky-600" : ""
+                    }`}
+                  >
+                    <span className={`flex h-9 w-9 items-center justify-center rounded-xl ${active ? "bg-sky-600 text-white" : "bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300"}`}>
+                      <Icon className="h-[18px] w-[18px]" />
+                    </span>
+                    <span className="text-sm font-bold leading-tight text-slate-900 dark:text-white">{isBn ? t.title_bn : t.title_en}</span>
+                    <span className="chip bg-slate-100 text-slate-500 dark:bg-white/5">{t.channel}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="card space-y-4 p-5">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                {editingId ? (isBn ? "অভিযোগ সম্পাদনা" : "Editing complaint") : isBn ? "২. বিবরণ লিখুন" : "2. Write the details"}
               </p>
+              {editingId && (
+                <button type="button" onClick={resetForm} className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-red-600">
+                  <X className="h-3.5 w-3.5" /> {isBn ? "বাতিল" : "Cancel edit"}
+                </button>
+              )}
+            </div>
+
+            <div className="inline-flex rounded-xl bg-slate-100 p-1 dark:bg-white/5">
+              {["OEP", "BMET"].map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setChannel(c)}
+                  className={`rounded-lg px-4 py-1.5 text-xs font-bold transition ${
+                    channel === c ? "bg-white text-slate-900 shadow dark:bg-slate-800 dark:text-white" : "text-slate-500"
+                  }`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+
+            <textarea
+              className="input min-h-[220px] font-mono text-[13px] leading-relaxed"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              placeholder={isBn ? "ঘটনা, তারিখ, এজেন্সির নাম, টাকার পরিমাণ…" : "What happened, dates, agency name, amounts…"}
+            />
+
+            <div>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*,.pdf"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) uploadFile(f);
+                  e.target.value = "";
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                disabled={uploadPct !== null}
+                className="flex w-full items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 px-4 py-5 text-sm font-medium text-slate-600 transition hover:border-violet-400 hover:bg-violet-50 hover:text-violet-700 dark:border-white/15 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-violet-500/10"
+              >
+                <UploadCloud className="h-5 w-5" />
+                {uploadPct !== null
+                  ? `${isBn ? "আপলোড হচ্ছে" : "Uploading"} ${uploadPct}%`
+                  : isBn
+                    ? "প্রমাণ যুক্ত করুন (ছবি / PDF)"
+                    : "Attach evidence (image / PDF)"}
+              </button>
+              {uploadPct !== null && (
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+                  <motion.div className="h-full bg-violet-500" animate={{ width: `${uploadPct}%` }} />
+                </div>
+              )}
+              {evidenceIds.length > 0 && (
+                <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 dark:text-violet-300">
+                  <Paperclip className="h-3.5 w-3.5" /> {evidenceIds.length} {isBn ? "টি ফাইল সংযুক্ত" : "file(s) attached"}
+                </p>
+              )}
+            </div>
+
+            {!editingId && (
+              <label className="flex cursor-pointer gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm dark:border-amber-900/60 dark:bg-amber-500/10">
+                <input type="checkbox" checked={legalAck} onChange={(e) => setLegalAck(e.target.checked)} className="mt-1 h-4 w-4 accent-emerald-600" />
+                <span>
+                  <span className="flex items-center gap-1.5 font-bold text-amber-900 dark:text-amber-200">
+                    <AlertTriangle className="h-4 w-4" /> {isBn ? "আইনি সতর্কতা" : "Legal notice"}
+                  </span>
+                  <span className="mt-1 block whitespace-pre-wrap text-xs leading-relaxed text-amber-900/80 dark:text-amber-100/80">
+                    {isBn ? legalBn : legalEn}
+                  </span>
+                </span>
+              </label>
             )}
-            {items.map((c) => (
-              <ComplaintMini key={c.id} c={c} />
-            ))}
+
+            <AnimatePresence>
+              {msg && (
+                <motion.p
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className={`flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium ${
+                    msg.ok ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300" : "bg-red-50 text-red-700 dark:bg-red-500/10 dark:text-red-300"
+                  }`}
+                >
+                  {msg.ok ? <CheckCircle2 className="h-4 w-4" /> : <AlertTriangle className="h-4 w-4" />} {msg.text}
+                </motion.p>
+              )}
+            </AnimatePresence>
+
+            {!hasSession && !listLoading ? (
+              <Link href="/login" className="btn-primary w-full py-3">
+                {isBn ? "অভিযোগ করতে লগইন করুন" : "Log in to file a complaint"}
+              </Link>
+            ) : (
+              <div className="grid grid-cols-2 gap-3">
+                <button type="button" disabled={!!busy} onClick={() => save(false)} className="btn-outline py-3">
+                  {busy === "draft" ? <Spinner /> : <Save className="h-4 w-4" />} {isBn ? "খসড়া সেভ" : "Save draft"}
+                </button>
+                <button type="button" disabled={!!busy} onClick={() => save(true)} className="btn-primary py-3">
+                  {busy === "send" ? <Spinner /> : <Send className="h-4 w-4" />} {isBn ? "এনজিওতে পাঠান" : "Send to NGO"}
+                </button>
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* My complaints — right */}
+        <aside className={`card overflow-hidden lg:sticky lg:top-20 ${mobileView === "form" ? "hidden lg:block" : ""}`}>
+          <div className="border-b border-slate-100 p-4 dark:border-white/5">
+            <p className="flex items-center gap-2 font-bold text-slate-900 dark:text-white">
+              <Inbox className="h-4 w-4 text-sky-600" /> {isBn ? "আমার অভিযোগ" : "My complaints"}
+            </p>
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              {(
+                [
+                  ["pending_review", Clock3],
+                  ["approved", CheckCircle2],
+                  ["submitted", Send],
+                ] as [string, LucideIcon][]
+              ).map(([s, Icon]) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => setFilter(filter === s ? "all" : (s as typeof filter))}
+                  className={`rounded-xl p-2.5 text-center ring-1 transition ${STATUS_META[s].cls} ${filter === s ? "ring-2" : ""}`}
+                >
+                  <Icon className="mx-auto h-4 w-4" />
+                  <p className="mt-1 text-lg font-extrabold tabular-nums">{counts[s] ?? 0}</p>
+                  <p className="text-[10px] font-semibold">{isBn ? STATUS_META[s].bn : STATUS_META[s].en}</p>
+                </button>
+              ))}
+            </div>
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {FILTERS.map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  onClick={() => setFilter(f)}
+                  className={`chip py-1 transition ${
+                    filter === f ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900" : "bg-slate-100 text-slate-600 dark:bg-white/5 dark:text-slate-300"
+                  }`}
+                >
+                  {f === "all" ? (isBn ? "সব" : "All") : isBn ? STATUS_META[f].bn : STATUS_META[f].en}
+                  <span className="opacity-60">{counts[f] ?? 0}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="max-h-[calc(100vh-18rem)] min-h-[200px] space-y-2.5 overflow-y-auto p-3">
+            {listLoading && Array.from({ length: 3 }).map((_, i) => <div key={i} className="skeleton h-24" />)}
+            {!listLoading && visible.length === 0 && (
+              <EmptyState
+                icon={Inbox}
+                title={isBn ? "এখানে কোনো অভিযোগ নেই" : "No complaints here"}
+                hint={isBn ? "বাম পাশের ফর্ম থেকে প্রথম অভিযোগ করুন" : "File your first complaint using the form"}
+              />
+            )}
+            <AnimatePresence initial={false}>
+              {visible.map((c) => {
+                const editable = c.status === "draft" || c.status === "pending_review";
+                return (
+                  <motion.article
+                    key={c.id}
+                    layout
+                    initial={{ opacity: 0, x: 12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0 }}
+                    className={`rounded-xl border p-3.5 text-sm transition ${
+                      editingId === c.id ? "border-sky-400 ring-2 ring-sky-500/20" : "border-slate-200 dark:border-white/10"
+                    }`}
+                    style={{ borderLeftWidth: 4, borderLeftColor: STATUS_META[c.status]?.dot }}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <StatusBadge status={c.status} isBn={isBn} />
+                      <span className="chip bg-slate-100 text-slate-500 dark:bg-white/5">{c.channel}</span>
+                    </div>
+                    <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-xs leading-relaxed text-slate-700 dark:text-slate-300">
+                      {c.draft_md?.replace(/\*\*/g, "")}
+                    </p>
+                    {c.ngo_notes && (
+                      <p className="mt-2 rounded-lg bg-sky-50 px-2.5 py-1.5 text-[11px] text-sky-800 dark:bg-sky-500/10 dark:text-sky-200">
+                        {isBn ? "এনজিও" : "NGO"}: {c.ngo_notes}
+                      </p>
+                    )}
+                    <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-400">
+                      <span className="inline-flex items-center gap-1">
+                        {(c.evidence_ids?.length ?? 0) > 0 && (
+                          <>
+                            <Paperclip className="h-3 w-3" /> {c.evidence_ids?.length}
+                          </>
+                        )}
+                      </span>
+                      {editable && (
+                        <button type="button" onClick={() => startEdit(c)} className="inline-flex items-center gap-1 font-semibold text-sky-700 hover:underline dark:text-sky-400">
+                          <PenSquare className="h-3.5 w-3.5" /> {isBn ? "সম্পাদনা" : "Edit"}
+                        </button>
+                      )}
+                    </div>
+                  </motion.article>
+                );
+              })}
+            </AnimatePresence>
           </div>
         </aside>
       </div>

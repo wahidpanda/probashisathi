@@ -1,10 +1,13 @@
 "use client";
 
 import { api } from "@/lib/api";
+import { clearMeCache } from "@/lib/auth-session";
 import { useLocale } from "@/components/LocaleProvider";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { CheckCircle2, ShieldX } from "lucide-react";
+import { Spinner } from "@/components/ui";
 
 function VerifyInner() {
   const { locale } = useLocale();
@@ -26,14 +29,15 @@ function VerifyInner() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await api<{ access_token: string; public_uid?: string }>("/auth/verify", {
+        const res = await api<{ access_token: string; needs_ngo_selection?: boolean }>("/auth/verify", {
           method: "POST",
           body: JSON.stringify({ email, token }),
         });
         if (cancelled) return;
         localStorage.setItem("access_token", res.access_token);
+        clearMeCache();
         setStatus("ok");
-        router.replace("/account");
+        router.replace(res.needs_ngo_selection ? "/onboarding/ngo" : "/hub");
       } catch (e) {
         if (cancelled) return;
         setStatus("fail");
@@ -41,9 +45,9 @@ function VerifyInner() {
         setDetail(
           msg.includes("Invalid") || msg.includes("expired")
             ? isBn
-              ? "লিংক একবার ব্যবহার হয়েছে বা মেয়াদ শেষ। লগইন পেজে নতুন লিংক পাঠান, অথবা ৬ অঙ্কের কোড ব্যবহার করুন।"
-              : "Link already used or expired. Request a new link or use the 6-digit code on the login page."
-            : msg,
+              ? "লিংক একবার ব্যবহার হয়েছে বা মেয়াদ শেষ। লগইন পেজে নতুন কোড নিন।"
+              : "Link already used or expired. Request a new code on the login page."
+            : msg
         );
       }
     })();
@@ -54,29 +58,35 @@ function VerifyInner() {
   }, [search, isBn, router]);
 
   if (status === "working") {
-    return <p className="text-slate-600 dark:text-slate-300">{isBn ? "লগইন হচ্ছে…" : "Signing you in…"}</p>;
+    return (
+      <p className="flex items-center justify-center gap-2 text-slate-600 dark:text-slate-300">
+        <Spinner /> {isBn ? "লগইন হচ্ছে…" : "Signing you in…"}
+      </p>
+    );
   }
   if (status === "fail") {
     return (
-      <div className="space-y-3">
-        <p className="text-red-600 dark:text-red-400">{isBn ? "লগইন হয়নি" : "Could not log in"}</p>
+      <div className="space-y-4 text-center">
+        <ShieldX className="mx-auto h-12 w-12 text-red-500" />
+        <p className="font-bold text-red-600 dark:text-red-400">{isBn ? "লগইন হয়নি" : "Could not sign in"}</p>
         <p className="text-sm text-slate-600 dark:text-slate-400">{detail}</p>
-        <Link href="/login" className="inline-block rounded-xl bg-emerald-700 px-4 py-2 text-white">
+        <Link href="/login" className="btn-primary">
           {isBn ? "লগইন পেজে যান" : "Go to login"}
         </Link>
       </div>
     );
   }
-  return <p className="text-emerald-700">{isBn ? "সফল! হাবে যাচ্ছেন…" : "Success! Opening hub…"}</p>;
+  return (
+    <p className="flex items-center justify-center gap-2 font-semibold text-emerald-700">
+      <CheckCircle2 className="h-5 w-5" /> {isBn ? "সফল! হাবে যাচ্ছেন…" : "Success! Opening hub…"}
+    </p>
+  );
 }
 
 export default function AuthVerifyPage() {
-  const { locale } = useLocale();
-  const isBn = locale === "bn";
   return (
-    <div className="mx-auto max-w-md space-y-4 py-8">
-      <h1 className="text-xl font-bold">{isBn ? "লগইন যাচাই" : "Verify login"}</h1>
-      <Suspense fallback={<p>{isBn ? "লোড…" : "Loading…"}</p>}>
+    <div className="card mx-auto mt-10 max-w-md p-8">
+      <Suspense fallback={<Spinner />}>
         <VerifyInner />
       </Suspense>
     </div>

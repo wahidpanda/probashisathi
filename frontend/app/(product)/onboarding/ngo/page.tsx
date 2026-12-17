@@ -1,11 +1,13 @@
 "use client";
 
-import { api } from "@/lib/api";
+import { api, getToken } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { ArrowRight, Building2, CheckCircle2 } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
-import { getToken } from "@/lib/api";
-import { fetchMe } from "@/lib/auth-session";
+import { clearMeCache, fetchMe } from "@/lib/auth-session";
+import { PageHeader, Spinner } from "@/components/ui";
 
 type Ngo = { id: string; name: string; slug: string; description: string | null };
 
@@ -14,6 +16,7 @@ export default function OnboardingNgoPage() {
   const isBn = locale === "bn";
   const router = useRouter();
   const [ngos, setNgos] = useState<Ngo[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -24,16 +27,13 @@ export default function OnboardingNgoPage() {
       return;
     }
     fetchMe().then((me) => {
-      if (me && !me.needs_ngo_selection && me.role === "worker") {
-        router.replace("/hub");
-      }
-      if (me?.role === "ngo") {
-        router.replace("/ngo");
-      }
+      if (me?.role === "ngo") router.replace("/ngo");
+      else if (me && !me.needs_ngo_selection) router.replace("/hub");
     });
     api<Ngo[]>("/auth/ngos")
       .then(setNgos)
-      .catch(() => setError(isBn ? "এনজিও তালিকা লোড হয়নি" : "Could not load NGOs"));
+      .catch(() => setError(isBn ? "এনজিও তালিকা লোড হয়নি" : "Could not load NGOs"))
+      .finally(() => setLoading(false));
   }, [isBn, router]);
 
   async function confirm() {
@@ -41,60 +41,51 @@ export default function OnboardingNgoPage() {
     setBusy(true);
     setError("");
     try {
-      await api("/auth/join-ngo", {
-        method: "POST",
-        body: JSON.stringify({ ngo_id: selected }),
-      });
+      await api("/auth/join-ngo", { method: "POST", body: JSON.stringify({ ngo_id: selected }) });
+      clearMeCache();
       router.replace("/hub");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
-    } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="mx-auto max-w-lg space-y-6">
-      <h1 className="text-xl font-bold text-emerald-950 dark:text-emerald-100">
-        {isBn ? "আপনার এনজিও বেছে নিন" : "Choose your NGO"}
-      </h1>
-      <p className="text-sm text-slate-600 dark:text-slate-300">
-        {isBn
-          ? "আপনার অভিযোগ, চ্যাট ও ফাইল এই এনজিওর পোর্টালে দেখা যাবে — যেন তারা সাহায্য ও অ্যাকশন নিতে পারে।"
-          : "Your complaints, chat, and uploads are visible to this NGO so they can help and take action."}
-      </p>
-      {error && (
-        <p className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40">
-          {error}
-        </p>
-      )}
-      <ul className="space-y-3">
-        {ngos.map((n) => (
-          <li key={n.id}>
-            <button
+    <div className="mx-auto max-w-3xl">
+      <PageHeader
+        icon={Building2}
+        title={isBn ? "আপনার এনজিও বেছে নিন" : "Choose your NGO"}
+        subtitle={isBn ? "আপনার অভিযোগ, চ্যাট ও ফাইল এই এনজিও দেখবে ও ব্যবস্থা নেবে" : "This NGO will see your complaints, chats and files to help you"}
+      />
+      {error && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{error}</p>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {loading && Array.from({ length: 4 }).map((_, i) => <div key={i} className="skeleton h-24" />)}
+        {ngos.map((n, i) => {
+          const active = selected === n.id;
+          return (
+            <motion.button
+              key={n.id}
               type="button"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: i * 0.04 }}
               onClick={() => setSelected(n.id)}
-              className={`w-full rounded-2xl border p-4 text-left transition ${
-                selected === n.id
-                  ? "border-emerald-600 bg-emerald-50 ring-2 ring-emerald-500 dark:bg-emerald-950/40"
-                  : "border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900/80"
-              }`}
+              className={`card relative flex gap-3 p-4 text-left transition ${active ? "border-emerald-500 ring-4 ring-emerald-500/15" : "card-hover"}`}
             >
-              <p className="font-semibold text-emerald-900 dark:text-emerald-200">{n.name}</p>
-              {n.description && (
-                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{n.description}</p>
-              )}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <button
-        type="button"
-        disabled={!selected || busy}
-        onClick={confirm}
-        className="w-full rounded-xl bg-emerald-700 py-3 font-medium text-white disabled:opacity-50"
-      >
-        {busy ? "…" : isBn ? "চালিয়ে যান" : "Continue"}
+              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${active ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-500 dark:bg-white/5"}`}>
+                <Building2 className="h-5 w-5" />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-bold text-slate-900 dark:text-white">{n.name}</span>
+                {n.description && <span className="mt-0.5 line-clamp-2 block text-xs text-slate-500">{n.description}</span>}
+              </span>
+              {active && <CheckCircle2 className="absolute right-3 top-3 h-5 w-5 text-emerald-600" />}
+            </motion.button>
+          );
+        })}
+      </div>
+      <button type="button" disabled={!selected || busy} onClick={confirm} className="btn-primary mt-6 w-full py-3 text-base">
+        {busy ? <Spinner /> : null} {isBn ? "চালিয়ে যান" : "Continue"} <ArrowRight className="h-4 w-4" />
       </button>
     </div>
   );

@@ -1,10 +1,13 @@
 "use client";
 
 import { api } from "@/lib/api";
+import { clearMeCache } from "@/lib/auth-session";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Building2 } from "lucide-react";
 import { useLocale } from "@/components/LocaleProvider";
+import { PageHeader, Spinner } from "@/components/ui";
 
 export default function NgoRegisterPage() {
   const { locale } = useLocale();
@@ -23,69 +26,52 @@ export default function NgoRegisterPage() {
     try {
       const res = await api<{ access_token: string }>("/auth/ngo/register-organization", {
         method: "POST",
-        body: JSON.stringify({
-          organization_name: name,
-          email,
-          password,
-          description: description || null,
-        }),
+        body: JSON.stringify({ organization_name: name, email, password, description: description || null }),
       });
       localStorage.setItem("access_token", res.access_token);
+      clearMeCache();
       router.push("/ngo");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
-    } finally {
       setBusy(false);
     }
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-5">
-      <h1 className="text-xl font-bold">{isBn ? "এনজিও রেজিস্ট্রেশন" : "NGO registration"}</h1>
-      <p className="text-sm text-slate-600">
-        {isBn
-          ? "আপনার প্রতিষ্ঠান ডাটাবেসে যুক্ত হবে। কর্মীরা অ্যাকাউন্ট খুলতে গেলে আপনার নাম বেছে নিতে পারবে।"
-          : "Your organization will be listed for workers to select at signup."}
-      </p>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      <input
-        className="w-full rounded-xl border p-3 dark:border-white/10 dark:bg-slate-900"
-        placeholder={isBn ? "প্রতিষ্ঠানের নাম" : "Organization name"}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
+    <div className="mx-auto max-w-xl">
+      <PageHeader
+        icon={Building2}
+        tone="slate"
+        title={isBn ? "এনজিও নিবন্ধন" : "Register your NGO"}
+        subtitle={isBn ? "কর্মীরা সাইনআপের সময় আপনার প্রতিষ্ঠান বেছে নিতে পারবে" : "Workers will be able to choose your organisation at signup"}
       />
-      <textarea
-        className="w-full rounded-xl border p-3 dark:border-white/10 dark:bg-slate-900"
-        rows={2}
-        placeholder={isBn ? "সংক্ষিপ্ত বিবরণ" : "Short description"}
-        value={description}
-        onChange={(e) => setDescription(e.target.value)}
-      />
-      <input
-        className="w-full rounded-xl border p-3 dark:border-white/10 dark:bg-slate-900"
-        type="email"
-        placeholder="Email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-      />
-      <input
-        className="w-full rounded-xl border p-3 dark:border-white/10 dark:bg-slate-900"
-        type="password"
-        placeholder={isBn ? "পাসওয়ার্ড" : "Password"}
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-      />
-      <button
-        type="button"
-        onClick={submit}
-        disabled={busy}
-        className="w-full rounded-xl bg-slate-900 py-3 text-white disabled:opacity-50"
-      >
-        {isBn ? "অ্যাকাউন্ট তৈরি" : "Create account"}
-      </button>
-      <Link href="/ngo" className="block text-center text-sm text-emerald-700 underline">
-        {isBn ? "ইতিমধ্যে অ্যাকাউন্ট আছে?" : "Already registered? Dashboard login"}
-      </Link>
+      <div className="card space-y-4 p-6">
+        {error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{error}</p>}
+        <div>
+          <label className="label">{isBn ? "প্রতিষ্ঠানের নাম" : "Organisation name"}</label>
+          <input className="input" value={name} onChange={(e) => setName(e.target.value)} />
+        </div>
+        <div>
+          <label className="label">{isBn ? "সংক্ষিপ্ত বিবরণ" : "Short description"}</label>
+          <textarea className="input" rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label className="label">Email</label>
+            <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+          </div>
+          <div>
+            <label className="label">{isBn ? "পাসওয়ার্ড" : "Password"}</label>
+            <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </div>
+        </div>
+        <button type="button" onClick={submit} disabled={busy || !name || !email || !password} className="btn-dark w-full py-3">
+          {busy && <Spinner />} {isBn ? "অ্যাকাউন্ট তৈরি করুন" : "Create account"}
+        </button>
+        <Link href="/ngo" className="block text-center text-sm font-medium text-emerald-700 hover:underline dark:text-emerald-400">
+          {isBn ? "ইতিমধ্যে অ্যাকাউন্ট আছে? লগইন" : "Already registered? Sign in"}
+        </Link>
+      </div>
     </div>
   );
 }
