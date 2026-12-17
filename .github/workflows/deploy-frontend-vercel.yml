@@ -3,16 +3,10 @@ name: Deploy frontend (Vercel)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "frontend/**"
-      - ".github/workflows/deploy-frontend-vercel.yml"
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    if: ${{ secrets.VERCEL_TOKEN }}
     defaults:
       run:
         working-directory: frontend

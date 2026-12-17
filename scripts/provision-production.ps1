@@ -24,7 +24,8 @@ $repo = "wahidpanda/probashisathi"
 
 $ref = "dpcmvzgsezismttpobgm"
 if ($vars["DATABASE_URL"] -match 'postgres\.([a-z0-9]+)') { $ref = $Matches[1] }
-$dbDirect = $vars["DATABASE_URL"] -replace '@aws-1[^@]+:6543', "@db.${ref}.supabase.co:5432" -replace 'postgres\.([a-z0-9]+):', 'postgres:'
+# GitHub Actions: prefer Session pooler :5432 (IPv4-friendly); direct db.* often fails on IPv6 from Actions
+$dbDirect = $vars["DATABASE_URL"] -replace ':6543', ':5432'
 
 $secret = $vars["SECRET_KEY"]
 if ($secret -match 'change-me') {

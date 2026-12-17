@@ -23,7 +23,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${DATABASE_URL}" ]; then
-            echo "DATABASE_URL secret is not set. Use Supabase *direct* connection (port 5432), not the pooler."
+            echo "DATABASE_URL secret is not set. Use Supabase Session pooler (:5432 on pooler host) or direct DB."
             exit 1
           fi
           PGURL="${DATABASE_URL/postgresql+psycopg/postgresql}"
