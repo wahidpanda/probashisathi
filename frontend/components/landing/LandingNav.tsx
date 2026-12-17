@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useLocale } from "@/components/LocaleProvider";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export function LandingNav() {
   const { locale, setLocale, t } = useLocale();
@@ -15,13 +16,19 @@ export function LandingNav() {
       animate={{ y: 0, opacity: 1 }}
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-        <Link href="/" className="flex flex-col leading-tight">
-          <span className="text-lg font-bold text-slate-900 dark:text-white">{t.appNameBn}</span>
-          <span className="text-[10px] font-medium uppercase tracking-widest text-emerald-400">{t.appName}</span>
+        <Link href="/" className="flex items-center gap-2">
+          <BrandLogo size={36} />
+          <span className="flex flex-col leading-tight">
+            <span className="text-lg font-bold text-slate-900 dark:text-white">{t.appNameBn}</span>
+            <span className="text-[10px] font-medium uppercase tracking-widest text-emerald-500">{t.appName}</span>
+          </span>
         </Link>
         <nav className="hidden items-center gap-6 text-sm text-slate-600 dark:text-slate-300 md:flex">
           <a href="#flow" className="hover:text-emerald-700 dark:hover:text-white">
             {t.watchFlow}
+          </a>
+          <a href="#compare" className="hover:text-emerald-700 dark:hover:text-white">
+            {locale === "bn" ? "তুলনা" : "Compare"}
           </a>
           <Link href="/laws" className="hover:text-emerald-700 dark:hover:text-white">
             {locale === "bn" ? "আইন" : "Laws"}

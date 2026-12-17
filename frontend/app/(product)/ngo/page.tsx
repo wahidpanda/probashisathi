@@ -222,8 +222,88 @@ export default function NgoPage() {
         </button>
       </div>
 
-      <div className={`grid gap-6 ${detail || detailLoading ? "lg:grid-cols-12" : "lg:grid-cols-1"}`}>
-        <div className={`space-y-3 ${detail || detailLoading ? "lg:col-span-4" : ""}`}>
+      <div className={`grid gap-6 ${detail || detailLoading ? "lg:grid-cols-12" : ""}`}>
+        {(detail || detailLoading) && (
+          <aside className="min-h-[480px] rounded-2xl border border-emerald-200/80 bg-gradient-to-b from-emerald-50/80 to-white p-5 shadow-lg dark:border-emerald-900/50 dark:from-emerald-950/30 dark:to-slate-950 lg:col-span-7 lg:order-1">
+            {detailLoading && (
+              <p className="animate-pulse text-sm text-slate-500">{isBn ? "লোড হচ্ছে…" : "Loading case…"}</p>
+            )}
+            {detail && !detailLoading && (
+              <motion.div className="space-y-5" initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }}>
+                <h2 className="text-lg font-bold text-emerald-900 dark:text-emerald-100">
+                  {detail.worker.public_uid} · {detail.worker.display_name || "—"}
+                </h2>
+                <section>
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    {isBn ? "সাম্প্রতিক চ্যাট" : "Recent chat"}
+                  </h3>
+                  <ul className="mt-3 max-h-[min(55vh,480px)] space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-white/10 dark:bg-slate-900">
+                    {detail.recent_chat.length === 0 && (
+                      <li className="text-xs text-slate-400">{isBn ? "কোনো চ্যাট নেই" : "No messages yet"}</li>
+                    )}
+                    {detail.recent_chat.map((m, idx) => (
+                      <li key={idx} className={m.role === "user" ? "text-right" : "text-left"}>
+                        <span
+                          className={`inline-block max-w-[92%] rounded-lg px-3 py-2 ${
+                            m.role === "user"
+                              ? "bg-emerald-100 text-emerald-950 dark:bg-emerald-900/60"
+                              : "bg-slate-100 dark:bg-slate-800"
+                          }`}
+                        >
+                          {m.content}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+                <section>
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    {isBn ? "অভিযোগ ও অ্যাকশন" : "Complaints & actions"}
+                  </h3>
+                  {detail.complaints.map((c) => (
+                    <div
+                      key={c.id}
+                      className={`mt-3 rounded-xl border p-4 ${
+                        c.status === "submitted"
+                          ? "border-emerald-400 bg-emerald-50/60"
+                          : "border-red-300 bg-red-50/30"
+                      }`}
+                    >
+                      <StatusBadge status={c.status} />
+                      <p className="mt-3 max-h-52 overflow-y-auto whitespace-pre-wrap text-sm">{c.draft_md}</p>
+                      <textarea
+                        className="mt-3 w-full rounded-lg border p-2 text-sm dark:border-white/10 dark:bg-slate-950"
+                        rows={3}
+                        placeholder={isBn ? "এনজিও নোট" : "NGO note"}
+                        value={note}
+                        onChange={(e) => setNote(e.target.value)}
+                      />
+                      <div className="mt-2 flex gap-2">
+                        <button
+                          type="button"
+                          disabled={acting}
+                          className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs text-white disabled:opacity-50"
+                          onClick={() => actOnComplaint(c.id, true, false)}
+                        >
+                          {isBn ? "অনুমোদন" : "Approve"}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={acting}
+                          className="rounded-lg bg-sky-700 px-3 py-1.5 text-xs text-white disabled:opacity-50"
+                          onClick={() => actOnComplaint(c.id, false, true)}
+                        >
+                          {isBn ? "জমা" : "Submit"}
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </section>
+              </motion.div>
+            )}
+          </aside>
+        )}
+        <div className={`space-y-3 ${detail || detailLoading ? "lg:col-span-5 lg:order-2" : ""}`}>
           {tab === "complaints" &&
             complaints.map((c, i) => (
               <motion.article
@@ -264,92 +344,6 @@ export default function NgoPage() {
               </motion.button>
             ))}
         </div>
-
-        {(detail || detailLoading) && (
-          <aside className="min-h-[420px] rounded-2xl border border-emerald-200/80 bg-gradient-to-b from-emerald-50/80 to-white p-5 shadow-lg dark:border-emerald-900/50 dark:from-emerald-950/30 dark:to-slate-950 lg:col-span-8">
-            {detailLoading && (
-              <p className="animate-pulse text-sm text-slate-500">{isBn ? "লোড হচ্ছে…" : "Loading case…"}</p>
-            )}
-            {detail && !detailLoading && (
-              <div className="space-y-5">
-                <h2 className="text-lg font-bold text-emerald-900 dark:text-emerald-100">
-                  {detail.worker.public_uid} · {detail.worker.display_name || "—"}
-                </h2>
-                <section>
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    {isBn ? "সাম্প্রতিক চ্যাট" : "Recent chat"}
-                  </h3>
-                  <ul className="mt-3 max-h-[min(50vh,420px)] space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-white p-3 text-sm dark:border-white/10 dark:bg-slate-900">
-                    {detail.recent_chat.length === 0 && (
-                      <li className="text-xs text-slate-400">{isBn ? "কোনো চ্যাট নেই" : "No messages yet"}</li>
-                    )}
-                    {detail.recent_chat.map((m, idx) => (
-                      <li key={idx} className={m.role === "user" ? "text-right" : "text-left"}>
-                        <span
-                          className={`inline-block max-w-[90%] rounded-lg px-3 py-2 ${
-                            m.role === "user"
-                              ? "bg-emerald-100 text-emerald-950 dark:bg-emerald-900/60"
-                              : "bg-slate-100 dark:bg-slate-800"
-                          }`}
-                        >
-                          {m.content}
-                        </span>
-                        <p className="mt-0.5 text-[10px] text-slate-400">
-                          {m.channel} · {new Date(m.at).toLocaleString()}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-                <section>
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                    {isBn ? "অভিযোগ ও অ্যাকশন" : "Complaints & actions"}
-                  </h3>
-                  {detail.complaints.map((c) => (
-                    <div
-                      key={c.id}
-                      className={`mt-3 rounded-xl border p-4 ${
-                        c.status === "submitted"
-                          ? "border-emerald-300 bg-emerald-50/50 dark:border-emerald-800"
-                          : "border-red-200 bg-red-50/20 dark:border-red-900/40"
-                      }`}
-                    >
-                      <StatusBadge status={c.status} />
-                      <p className="mt-3 max-h-48 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed">
-                        {c.draft_md}
-                      </p>
-                      <textarea
-                        className="mt-3 w-full rounded-lg border p-2 text-sm dark:border-white/10 dark:bg-slate-950"
-                        rows={3}
-                        placeholder={isBn ? "এনজিও নোট / অ্যাকশন" : "NGO note"}
-                        value={note}
-                        onChange={(e) => setNote(e.target.value)}
-                      />
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          disabled={acting}
-                          className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
-                          onClick={() => actOnComplaint(c.id, true, false)}
-                        >
-                          {isBn ? "অনুমোদন" : "Approve"}
-                        </button>
-                        <button
-                          type="button"
-                          disabled={acting}
-                          className="rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-medium text-white disabled:opacity-50"
-                          onClick={() => actOnComplaint(c.id, false, true)}
-                        >
-                          {isBn ? "জমা দিন" : "Submit"}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </section>
-              </div>
-            )}
-          </aside>
-        )}
       </div>
     </div>
   );

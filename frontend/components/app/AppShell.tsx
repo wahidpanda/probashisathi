@@ -6,12 +6,14 @@ import { motion } from "framer-motion";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useLocale } from "@/components/LocaleProvider";
 import { logout, useClientSession } from "@/lib/auth-session";
+import { BrandLogo } from "@/components/BrandLogo";
+import { IconAlert, IconChat } from "@/components/icons/AppIcons";
 
 const navKeys = [
-  { href: "/hub", key: "hub" as const, icon: "⌂" },
-  { href: "/chat", key: "chat" as const, icon: "💬" },
-  { href: "/emergency", key: "emergency" as const, icon: "🆘" },
-  { href: "/account", key: "account" as const, icon: "👤" },
+  { href: "/hub", key: "hub" as const },
+  { href: "/chat", key: "chat" as const },
+  { href: "/emergency", key: "emergency" as const },
+  { href: "/account", key: "account" as const },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -31,7 +33,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-gradient-to-b from-emerald-50/80 via-white to-slate-50 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
       <header className="sticky top-0 z-40 border-b border-emerald-100/80 bg-white/80 backdrop-blur-lg dark:border-white/10 dark:bg-slate-950/80">
-        <div className="mx-auto flex max-w-lg items-center justify-between gap-2 px-4 py-3 md:max-w-2xl">
+        <div className="mx-auto flex max-w-3xl items-center justify-between gap-2 px-4 py-3">
           <div className="flex min-w-0 items-center gap-2">
             {showBack && (
               <button
@@ -43,9 +45,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 ←
               </button>
             )}
-            <Link href="/hub" className="flex min-w-0 flex-col">
-              <span className="truncate text-base font-bold text-emerald-900 dark:text-emerald-100">{t.appNameBn}</span>
-              <span className="text-[9px] uppercase tracking-wider text-emerald-600">{t.appName}</span>
+            <Link href="/hub" className="flex min-w-0 items-center gap-2">
+              <BrandLogo size={32} />
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-base font-bold text-emerald-900 dark:text-emerald-100">{t.appNameBn}</span>
+                <span className="text-[9px] uppercase tracking-wider text-emerald-600">{t.appName}</span>
+              </span>
             </Link>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -74,7 +79,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             )}
             <Link href="/ngo" className="text-xs font-medium text-slate-600 hover:text-emerald-700">
-              {t.navNgo}
+              NGO
             </Link>
           </div>
         </div>
@@ -82,7 +87,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <motion.main
         key={pathname}
-        className="mx-auto max-w-lg px-4 py-6 pb-28 md:max-w-2xl md:pb-8"
+        className="mx-auto max-w-3xl px-4 py-6 pb-28 md:pb-8"
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
@@ -105,7 +110,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     active ? "text-emerald-700 font-semibold" : "text-slate-500"
                   }`}
                 >
-                  <span className="text-lg">{item.icon}</span>
+                  <span className="text-lg">
+                    {item.key === "hub" && <BrandLogo size={22} />}
+                    {item.key === "chat" && <IconChat className="h-5 w-5" />}
+                    {item.key === "emergency" && <IconAlert className="h-5 w-5 text-red-600" />}
+                    {item.key === "account" && "👤"}
+                  </span>
                   {labels[item.key]}
                 </Link>
               </li>

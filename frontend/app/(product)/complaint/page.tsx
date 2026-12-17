@@ -165,26 +165,65 @@ export default function ComplaintPage() {
     }
   }
 
+  const statusOrder = ["draft", "pending_review", "approved", "submitted"] as const;
+  const statusLabel: Record<string, { bn: string; en: string; ring: string }> = {
+    draft: { bn: "খসড়া", en: "Draft", ring: "ring-slate-300" },
+    pending_review: { bn: "পেন্ডিং", en: "Pending", ring: "ring-red-400" },
+    approved: { bn: "অনুমোদিত", en: "Approved", ring: "ring-orange-400" },
+    submitted: { bn: "জমা", en: "Submitted", ring: "ring-emerald-500" },
+  };
+
+  function ComplaintMini({ c }: { c: Complaint }) {
+    const st = statusLabel[c.status] || statusLabel.draft;
+    return (
+      <article
+        className={`rounded-xl border p-3 text-sm shadow-sm ring-2 ${st.ring} ${
+          c.status === "submitted"
+            ? "border-emerald-200 bg-emerald-50/70 dark:border-emerald-800 dark:bg-emerald-950/30"
+            : c.status === "pending_review" || c.status === "draft"
+              ? "border-red-100 bg-red-50/40 dark:border-red-900/40 dark:bg-red-950/20"
+              : "border-slate-200 bg-white dark:border-white/10 dark:bg-slate-900/80"
+        }`}
+      >
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-bold uppercase text-slate-600">{isBn ? st.bn : st.en}</span>
+          <span className="text-[10px] text-slate-400">{c.channel}</span>
+        </div>
+        <pre className="mt-2 max-h-28 overflow-y-auto whitespace-pre-wrap text-xs leading-relaxed">{c.draft_md}</pre>
+        {(c.evidence_ids?.length ?? 0) > 0 && (
+          <p className="mt-1 text-[10px] text-emerald-700">
+            {c.evidence_ids?.length} {isBn ? "প্রমাণ" : "files"}
+          </p>
+        )}
+        {(c.status === "draft" || c.status === "pending_review") && (
+          <button type="button" className="mt-2 text-xs font-medium text-sky-700 underline" onClick={() => startEdit(c)}>
+            {isBn ? "সম্পাদনা" : "Edit"}
+          </button>
+        )}
+      </article>
+    );
+  }
+
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="space-y-4">
       <h1 className="text-2xl font-bold text-emerald-950 dark:text-emerald-100">
         {isBn ? "অভিযোগ" : "Complaints"}
       </h1>
 
-      <div className="overflow-x-auto pb-1">
-        <div className="flex min-w-min gap-2">
-          {templates.map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => applyTemplate(t)}
-              className="w-36 shrink-0 rounded-xl border border-sky-200 bg-sky-50 px-2 py-2 text-left text-xs font-semibold text-sky-900 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-100"
-            >
-              {isBn ? t.title_bn : t.title_en}
-            </button>
-          ))}
-        </div>
-      </div>
+      <div className="lg:grid lg:grid-cols-[1fr_minmax(260px,340px)] lg:items-start lg:gap-6">
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {templates.map((t) => (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => applyTemplate(t)}
+                className="rounded-xl border border-sky-200 bg-sky-50 px-2 py-2 text-left text-xs font-semibold text-sky-900 dark:border-sky-800 dark:bg-sky-950/50 dark:text-sky-100"
+              >
+                {isBn ? t.title_bn : t.title_en}
+              </button>
+            ))}
+          </div>
 
       <section className="rounded-2xl border border-amber-300 bg-amber-50/90 p-4 text-sm dark:border-amber-800 dark:bg-amber-950/30">
         <p className="whitespace-pre-wrap text-amber-950 dark:text-amber-100">{isBn ? legalBn : legalEn}</p>
@@ -263,37 +302,38 @@ export default function ComplaintPage() {
           </Link>
         )}
       </section>
+        </div>
 
-      <h2 className="font-semibold">{isBn ? "আমার অভিযোগ" : "My complaints"}</h2>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {items.map((c) => (
-          <article
-            key={c.id}
-            className={`rounded-2xl border p-3 text-sm shadow-sm ${
-              c.status === "submitted"
-                ? "border-emerald-300 bg-emerald-50/50 dark:border-emerald-800"
-                : c.status === "pending_review" || c.status === "draft"
-                  ? "border-red-200 bg-red-50/30 dark:border-red-900/50"
-                  : "border-slate-200 bg-white dark:bg-slate-900/80"
-            }`}
-          >
-            <div className="flex justify-between gap-2">
-              <span className="text-xs font-bold uppercase text-slate-500">{c.status}</span>
-              <span className="text-xs text-slate-400">{c.channel}</span>
-            </div>
-            <pre className="mt-2 line-clamp-6 whitespace-pre-wrap text-xs">{c.draft_md}</pre>
-            {(c.evidence_ids?.length ?? 0) > 0 && (
-              <p className="mt-1 text-[10px] text-emerald-700">
-                {c.evidence_ids?.length} {isBn ? "প্রমাণ" : "files"}
+        <aside className="sticky top-20 space-y-3 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+          <h2 className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+            {isBn ? "আমার অভিযোগ" : "My complaints"}
+          </h2>
+          <div className="flex flex-wrap gap-1.5">
+            {statusOrder.map((s) => {
+              const n = items.filter((c) => c.status === s).length;
+              if (!n) return null;
+              const st = statusLabel[s];
+              return (
+                <span
+                  key={s}
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase ring-2 ${st.ring} bg-white dark:bg-slate-900`}
+                >
+                  {isBn ? st.bn : st.en}: {n}
+                </span>
+              );
+            })}
+          </div>
+          <div className="space-y-2">
+            {items.length === 0 && (
+              <p className="rounded-xl border border-dashed p-4 text-center text-xs text-slate-500">
+                {isBn ? "এখনো কোনো অভিযোগ নেই" : "No complaints yet"}
               </p>
             )}
-            {(c.status === "draft" || c.status === "pending_review") && (
-              <button type="button" className="mt-2 text-xs font-medium text-sky-700 underline" onClick={() => startEdit(c)}>
-                {isBn ? "সম্পাদনা" : "Edit"}
-              </button>
-            )}
-          </article>
-        ))}
+            {items.map((c) => (
+              <ComplaintMini key={c.id} c={c} />
+            ))}
+          </div>
+        </aside>
       </div>
     </div>
   );
