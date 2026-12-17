@@ -2,6 +2,26 @@
 
 Recommended stack: **Vercel** (Next.js) + **Render** (FastAPI API) + **Supabase** (Postgres). All have usable free tiers for a public MVP.
 
+## Quick provision (from your PC)
+
+After `.env` is filled (local only, never commit):
+
+```powershell
+cd D:\Project\idea\probashisathi
+.\scripts\provision-production.ps1
+```
+
+- Sets **GitHub** `DATABASE_URL` secret (Supabase direct `:5432` for nightly backups).
+- If you add **`RENDER_API_KEY`** (Render → Account Settings → API Keys) to `.env`, creates/updates the **Render** web service via API.
+- If you add **`VERCEL_TOKEN`** (+ org/project id after first import), deploys **Vercel** from CLI.
+
+One-click links (sign in with GitHub if prompted):
+
+- **Render Blueprint:** https://render.com/deploy?repo=https://github.com/wahidpanda/probashisathi  
+- **Vercel import (root `frontend`):** https://vercel.com/new/import?s=https://github.com/wahidpanda/probashisathi&rootDirectory=frontend  
+
+---
+
 ## 1. Supabase (database)
 
 1. Create a project at [supabase.com](https://supabase.com).
