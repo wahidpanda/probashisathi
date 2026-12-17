@@ -39,6 +39,7 @@ class ChatResponse(BaseModel):
     session: dict[str, Any] | None = None
     needs_human: bool = False
     law_references: list[dict] | None = None
+    fair_cost: dict | None = None
 
 
 class HistoryMessage(BaseModel):
@@ -123,4 +124,5 @@ def chat(
         session=session_out,
         needs_human=bool(out.get("needs_human")),
         law_references=out.get("law_references"),
+        fair_cost=out.get("fair_cost"),
     )

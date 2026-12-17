@@ -9,6 +9,7 @@ Intent = Literal[
     "emergency",
     "question",
     "menu",
+    "fair_cost",
 ]
 
 
@@ -32,3 +33,4 @@ class GraphState(TypedDict, total=False):
     complaint_draft: str
     interrupt: str
     law_references: list[dict]
+    fair_cost: dict | None

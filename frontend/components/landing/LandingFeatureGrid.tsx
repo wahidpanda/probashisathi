@@ -10,6 +10,7 @@ const LONG: Record<string, { bn: string; en: string }> = {
   "/chat": { bn: "বাংলায় প্রশ্ন করুন, আইনের সূত্রসহ উত্তর পান", en: "Ask in Bangla, get law-cited answers" },
   "/laws": { bn: "BMET, OEP ও বৈদেশিক কর্মসংস্থান আইন খুঁজুন", en: "Search BMET, OEP and overseas employment law" },
   "/complaint": { bn: "রেডি টেমপ্লেটে অভিযোগ, এনজিও রিভিউ", en: "Template complaints with NGO review" },
+  "/check": { bn: "এজেন্সির অভিযোগ রেকর্ড ও সরকারি খরচের সাথে মিলিয়ে দেখুন", en: "Agency complaint record and the government fee cap" },
   "/evidence": { bn: "চুক্তি ও রসিদ এনক্রিপ্টেড সংরক্ষণ", en: "Contracts & receipts stored encrypted" },
   "/contract": { bn: "চুক্তির ছবি দিন, ঝুঁকি দেখুন", en: "Upload a contract, see the risks" },
   "/wage": { bn: "প্রতি মাসের মজুরি ও বকেয়া হিসাব", en: "Track monthly pay and arrears" },
@@ -21,7 +22,7 @@ const LONG: Record<string, { bn: string; en: string }> = {
 export function LandingFeatureGrid() {
   const { locale } = useLocale();
   const isBn = locale === "bn";
-  const items = NAV_ITEMS.filter((n) => n.href !== "/hub");
+  const items = NAV_ITEMS.filter((n) => n.href !== "/hub" && n.href !== "/account");
 
   return (
     <section id="features" className="scroll-mt-20 py-16 md:py-24">

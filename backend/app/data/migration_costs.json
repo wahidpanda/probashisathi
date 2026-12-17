@@ -1,0 +1,41 @@
+{
+  "version": "2026-12-18",
+  "currency": "BDT",
+  "notes_bn": "সরকার (প্রবাসী কল্যাণ ও বৈদেশিক কর্মসংস্থান মন্ত্রণালয়) নির্ধারিত পুরুষ কর্মীর সর্বোচ্চ অভিবাসন ব্যয়। এজেন্সির সার্ভিস চার্জ, বিমান ভাড়া, পাসপোর্ট, মেডিকেল, ভিসা ফি সব মিলিয়ে।",
+  "notes_en": "Government-fixed maximum migration cost for a male worker (Ministry of Expatriates' Welfare and Overseas Employment). Includes agency service charge, airfare, passport, medical and visa fees.",
+  "sources": {
+    "bb2019": {
+      "title": "Bangladesh Bank Special Research Work 1902 (Jan 2019), Table 5.1 — source: MoEWOE",
+      "url": "https://www.bb.org.bd/pub/research/sp_research_work/srw1902old.pdf"
+    },
+    "fe2019": {
+      "title": "The Financial Express, 10 Apr 2019 — Migration cost may go up as airfare, medical fees rise",
+      "url": "https://thefinancialexpress.com.bd/trade/migration-cost-may-go-up-as-airfare-medical-fees-rise-1554871594"
+    },
+    "tbs2022": {
+      "title": "The Business Standard, 6 Jul 2022 — Migration cost to Malaysia fixed at Tk78,990",
+      "url": "https://www.tbsnews.net/bangladesh/migration-cost-malaysia-fixed-tk78990-454158"
+    },
+    "ds2022": {
+      "title": "The Daily Star, 11 Feb 2022 — It's not pro-migrant workers",
+      "url": "https://www.thedailystar.net/news/bangladesh/news/its-not-pro-migrant-workers-2959876"
+    }
+  },
+  "countries": [
+    {"code": "SA", "name_en": "Saudi Arabia", "name_bn": "সৌদি আরব", "aliases": ["saudi", "ksa", "সৌদি", "riyadh", "রিয়াদ", "jeddah", "জেদ্দা"], "max_bdt": 165000, "order": "2016", "sources": ["bb2019", "fe2019", "ds2022"], "special_bn": "নারী গৃহকর্মীদের জন্য সৌদি আরবে 'শূন্য খরচ' চুক্তি — কোনো টাকা দেওয়ার কথা নয়।", "special_en": "Female domestic workers go to Saudi Arabia under a 'zero cost' agreement — they should pay nothing."},
+    {"code": "MY", "name_en": "Malaysia", "name_bn": "মালয়েশিয়া", "aliases": ["malaysia", "মালয়েশিয়া", "মালেশিয়া", "malaysia", "kuala lumpur"], "max_bdt": 78990, "order": "2022-07-05", "sources": ["tbs2022"], "special_bn": "বিমান ভাড়া, ভিসা ও থাকার খরচ নিয়োগকর্তা দেবেন।", "special_en": "Airfare, visa and accommodation are paid by the employer."},
+    {"code": "AE", "name_en": "United Arab Emirates", "name_bn": "সংযুক্ত আরব আমিরাত", "aliases": ["uae", "dubai", "দুবাই", "আমিরাত", "abu dhabi", "আবুধাবি", "sharjah"], "max_bdt": 107780, "order": "2017-06-14", "sources": ["bb2019", "fe2019"]},
+    {"code": "KW", "name_en": "Kuwait", "name_bn": "কুয়েত", "aliases": ["kuwait", "কুয়েত", "কুয়েত"], "max_bdt": 106780, "order": "2017-06-14", "sources": ["bb2019", "fe2019"]},
+    {"code": "OM", "name_en": "Oman", "name_bn": "ওমান", "aliases": ["oman", "ওমান", "muscat", "মাস্কাট"], "max_bdt": 100780, "order": "2017-06-14", "sources": ["bb2019", "fe2019"]},
+    {"code": "QA", "name_en": "Qatar", "name_bn": "কাতার", "aliases": ["qatar", "কাতার", "doha", "দোহা"], "max_bdt": 100780, "order": "2017-06-14", "sources": ["bb2019"]},
+    {"code": "BH", "name_en": "Bahrain", "name_bn": "বাহরাইন", "aliases": ["bahrain", "বাহরাইন"], "max_bdt": 97780, "order": "2017-06-14", "sources": ["bb2019", "fe2019"]},
+    {"code": "JO", "name_en": "Jordan", "name_bn": "জর্ডান", "aliases": ["jordan", "জর্ডান"], "max_bdt": 102780, "order": "2017-06-14", "sources": ["bb2019"]},
+    {"code": "LB", "name_en": "Lebanon", "name_bn": "লেবানন", "aliases": ["lebanon", "লেবানন"], "max_bdt": 117780, "order": "2017-06-14", "sources": ["bb2019"]},
+    {"code": "MV", "name_en": "Maldives", "name_bn": "মালদ্বীপ", "aliases": ["maldives", "মালদ্বীপ"], "max_bdt": 115780, "order": "2017-06-14", "sources": ["bb2019"]},
+    {"code": "BN", "name_en": "Brunei", "name_bn": "ব্রুনাই", "aliases": ["brunei", "ব্রুনাই"], "max_bdt": 120780, "order": "2017-06-14", "sources": ["bb2019", "fe2019"]},
+    {"code": "EG", "name_en": "Egypt", "name_bn": "মিশর", "aliases": ["egypt", "মিশর", "মিসর"], "max_bdt": 120080, "order": "2017-06-14", "sources": ["bb2019"]},
+    {"code": "IQ", "name_en": "Iraq", "name_bn": "ইরাক", "aliases": ["iraq", "ইরাক"], "max_bdt": 129540, "order": "2017-06-14", "sources": ["bb2019"]},
+    {"code": "LY", "name_en": "Libya", "name_bn": "লিবিয়া", "aliases": ["libya", "লিবিয়া"], "max_bdt": 145780, "order": "2017-06-14", "sources": ["bb2019"]},
+    {"code": "RU", "name_en": "Russia", "name_bn": "রাশিয়া", "aliases": ["russia", "রাশিয়া"], "max_bdt": 166640, "order": "2017-06-14", "sources": ["bb2019"]}
+  ]
+}

@@ -24,10 +24,10 @@ def send_weekly_reminders():
 
 @celery_app.task(name="app.tasks.checkins.complaint_deadline_reminders")
 def complaint_deadline_reminders():
+    from app.services.followup import run_followups
+
     db: Session = SessionLocal()
     try:
-        pending = db.query(Complaint).filter(Complaint.status == ComplaintStatus.pending_review).all()
-        for c in pending:
-            logger.info("Pending complaint review %s", c.id)
+        logger.info("Follow-up run: %s", run_followups(db))
     finally:
         db.close()

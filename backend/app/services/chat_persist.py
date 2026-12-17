@@ -95,6 +95,10 @@ def apply_agent_side_effects(db: Session, worker: WorkerProfile, out: dict[str, 
             )
 
     if out.get("complaint_draft"):
+        from datetime import datetime, timezone
+
+        from app.services.agency import extract_license
+
         db.add(
             Complaint(
                 worker_id=worker.id,
@@ -102,6 +106,11 @@ def apply_agent_side_effects(db: Session, worker: WorkerProfile, out: dict[str, 
                 draft_md=out["complaint_draft"],
                 status=ComplaintStatus.pending_review,
                 deadlines=out.get("deadlines"),
+                meta={
+                    "source": "chat",
+                    "agency_license": extract_license(out["complaint_draft"]),
+                    "sent_for_review_at": datetime.now(timezone.utc).isoformat(),
+                },
             )
         )
 

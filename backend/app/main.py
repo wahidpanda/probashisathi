@@ -7,7 +7,7 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.util import get_remote_address
 
-from app.api.routes import auth, cases, chat, complaints, health, laws, ngo, uploads
+from app.api.routes import auth, cases, chat, checks, complaints, health, internal, laws, ngo, uploads
 from app.bots import telegram as telegram_bot
 from app.config import get_settings
 from app.db.session import init_db
@@ -56,6 +56,8 @@ app.include_router(uploads.router, prefix="/uploads", tags=["uploads"])
 app.include_router(cases.router, prefix="/cases", tags=["cases"])
 app.include_router(complaints.router, prefix="/complaints", tags=["complaints"])
 app.include_router(ngo.router, prefix="/ngo", tags=["ngo"])
+app.include_router(checks.router, prefix="/checks", tags=["checks"])
+app.include_router(internal.router, prefix="/internal", tags=["internal"])
 app.include_router(telegram_bot.router, prefix="/bots", tags=["bots"])
 
 

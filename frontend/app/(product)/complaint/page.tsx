@@ -9,7 +9,9 @@ import type { LucideIcon } from "lucide-react";
 import {
   AlertTriangle,
   Banknote,
+  Building,
   CheckCircle2,
+  ChevronDown,
   Clock3,
   FilePenLine,
   FileSignature,
@@ -24,6 +26,7 @@ import {
   X,
 } from "lucide-react";
 import { EmptyState, PageHeader, Spinner, STATUS_META, StatusBadge } from "@/components/ui";
+import { FollowupBadge, FollowupPanel, type FollowupLetter, type FollowupState } from "@/components/Followup";
 
 type Template = {
   key: string;
@@ -42,8 +45,14 @@ type Complaint = {
   evidence_ids?: string[];
   template_key?: string;
   ngo_notes?: string | null;
+  agency_name?: string | null;
+  agency_license?: string | null;
+  followup?: FollowupState | null;
+  latest_followup_letter?: FollowupLetter | null;
   created_at?: string;
 };
+
+type AgencyReport = { total_complaints: number; risk: "no_record" | "caution" | "high"; license: string | null };
 
 const TEMPLATE_ICONS: Record<string, LucideIcon> = {
   unpaid_wage: Banknote,
@@ -74,7 +83,23 @@ export default function ComplaintPage() {
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
   const [hasSession, setHasSession] = useState(false);
   const [mobileView, setMobileView] = useState<"form" | "list">("form");
+  const [agencyName, setAgencyName] = useState("");
+  const [agencyLicense, setAgencyLicense] = useState("");
+  const [agencyReport, setAgencyReport] = useState<AgencyReport | null>(null);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const q = agencyLicense.trim() || agencyName.trim();
+    setAgencyReport(null);
+    if (q.length < 2 || !getToken()) return;
+    const t = setTimeout(() => {
+      api<AgencyReport>(`/checks/agency?q=${encodeURIComponent(q)}`)
+        .then(setAgencyReport)
+        .catch(() => undefined);
+    }, 500);
+    return () => clearTimeout(t);
+  }, [agencyLicense, agencyName]);
 
   const load = useCallback(async () => {
     const authed = !!getToken();
@@ -109,6 +134,8 @@ export default function ComplaintPage() {
     setChannel(c.channel);
     setEvidenceIds(c.evidence_ids || []);
     setTemplateKey(c.template_key || null);
+    setAgencyName(c.agency_name || "");
+    setAgencyLicense(c.agency_license || "");
     setMobileView("form");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -118,6 +145,8 @@ export default function ComplaintPage() {
     setDraft("");
     setEvidenceIds([]);
     setTemplateKey(null);
+    setAgencyName("");
+    setAgencyLicense("");
   }
 
   async function uploadFile(file: File) {
@@ -176,7 +205,14 @@ export default function ComplaintPage() {
       if (editingId) {
         await api(`/complaints/${editingId}`, {
           method: "PATCH",
-          body: JSON.stringify({ draft_md: draft, channel, evidence_ids: evidenceIds, submit_for_review: submitForReview }),
+          body: JSON.stringify({
+            draft_md: draft,
+            channel,
+            evidence_ids: evidenceIds,
+            submit_for_review: submitForReview,
+            agency_name: agencyName,
+            agency_license: agencyLicense,
+          }),
         });
       } else {
         await api("/complaints/", {
@@ -188,6 +224,8 @@ export default function ComplaintPage() {
             evidence_ids: evidenceIds,
             submit_for_review: submitForReview,
             legal_ack: true,
+            agency_name: agencyName || null,
+            agency_license: agencyLicense || null,
           }),
         });
       }
@@ -300,6 +338,49 @@ export default function ComplaintPage() {
                 </button>
               ))}
             </div>
+
+            <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_160px]">
+              <div>
+                <label className="label">{isBn ? "এজেন্সির নাম" : "Agency name"}</label>
+                <div className="relative">
+                  <Building className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input className="input pl-9" value={agencyName} onChange={(e) => setAgencyName(e.target.value)} placeholder={isBn ? "যেমন: ABC Overseas" : "e.g. ABC Overseas"} />
+                </div>
+              </div>
+              <div>
+                <label className="label">{isBn ? "RL নম্বর" : "RL licence"}</label>
+                <input className="input font-mono" value={agencyLicense} onChange={(e) => setAgencyLicense(e.target.value)} placeholder="RL-1234" />
+              </div>
+            </div>
+            <AnimatePresence>
+              {agencyReport && (
+                <motion.div
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0 }}
+                  className={`flex items-center justify-between gap-3 rounded-xl px-3 py-2 text-xs font-medium ${
+                    agencyReport.risk === "high"
+                      ? "bg-red-50 text-red-800 dark:bg-red-500/10 dark:text-red-300"
+                      : agencyReport.risk === "caution"
+                        ? "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300"
+                        : "bg-slate-100 text-slate-600 dark:bg-white/5 dark:text-slate-300"
+                  }`}
+                >
+                  <span>
+                    {agencyReport.total_complaints > 0
+                      ? isBn
+                        ? `এই এজেন্সির বিরুদ্ধে আগে ${agencyReport.total_complaints}টি অভিযোগ আছে`
+                        : `${agencyReport.total_complaints} earlier complaint(s) against this agency`
+                      : isBn
+                        ? "আমাদের কাছে এই এজেন্সির কোনো অভিযোগ নেই"
+                        : "No earlier complaints on record"}
+                  </span>
+                  <Link href={`/check?q=${encodeURIComponent(agencyLicense || agencyName)}`} className="shrink-0 font-bold underline">
+                    {isBn ? "বিস্তারিত" : "Details"}
+                  </Link>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <textarea
               className="input min-h-[220px] font-mono text-[13px] leading-relaxed"
@@ -459,8 +540,16 @@ export default function ComplaintPage() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <StatusBadge status={c.status} isBn={isBn} />
-                      <span className="chip bg-slate-100 text-slate-500 dark:bg-white/5">{c.channel}</span>
+                      <span className="flex items-center gap-1.5">
+                        <FollowupBadge f={c.followup} isBn={isBn} />
+                        <span className="chip bg-slate-100 text-slate-500 dark:bg-white/5">{c.channel}</span>
+                      </span>
                     </div>
+                    {(c.agency_name || c.agency_license) && (
+                      <p className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500">
+                        <Building className="h-3 w-3" /> {c.agency_name} {c.agency_license && <span className="font-mono">({c.agency_license})</span>}
+                      </p>
+                    )}
                     <p className="mt-2 line-clamp-3 whitespace-pre-wrap text-xs leading-relaxed text-slate-700 dark:text-slate-300">
                       {c.draft_md?.replace(/\*\*/g, "")}
                     </p>
@@ -477,12 +566,31 @@ export default function ComplaintPage() {
                           </>
                         )}
                       </span>
-                      {editable && (
-                        <button type="button" onClick={() => startEdit(c)} className="inline-flex items-center gap-1 font-semibold text-sky-700 hover:underline dark:text-sky-400">
-                          <PenSquare className="h-3.5 w-3.5" /> {isBn ? "সম্পাদনা" : "Edit"}
+                      <span className="flex items-center gap-3">
+                        {editable && (
+                          <button type="button" onClick={() => startEdit(c)} className="inline-flex items-center gap-1 font-semibold text-sky-700 hover:underline dark:text-sky-400">
+                            <PenSquare className="h-3.5 w-3.5" /> {isBn ? "সম্পাদনা" : "Edit"}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setExpandedId(expandedId === c.id ? null : c.id)}
+                          className="inline-flex items-center gap-1 font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+                        >
+                          {isBn ? "ফলো-আপ" : "Follow-up"}
+                          <ChevronDown className={`h-3.5 w-3.5 transition ${expandedId === c.id ? "rotate-180" : ""}`} />
                         </button>
-                      )}
+                      </span>
                     </div>
+                    {expandedId === c.id && (
+                      <FollowupPanel
+                        complaintId={c.id}
+                        followup={c.followup}
+                        latestLetter={c.latest_followup_letter}
+                        isBn={isBn}
+                        basePath="/complaints"
+                      />
+                    )}
                   </motion.article>
                 );
               })}

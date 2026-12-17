@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -20,7 +20,9 @@ from app.db.models import (
     WorkerProfile,
 )
 from app.db.session import get_db
+from app.services.agency import complaint_agency, top_agencies
 from app.services.auth import log_audit
+from app.services.followup import build_complaint_pack, draft_followup_letter, followup_state
 from app.services.ngo_scope import (
     dashboard_metrics,
     ngo_id_for_staff,
@@ -51,6 +53,10 @@ class ComplaintAction(BaseModel):
     note: str | None = None
 
 
+class FollowupLetterBody(BaseModel):
+    lang: str = "bn"
+
+
 class ViolationAction(BaseModel):
     status: str
     note: str | None = None
@@ -63,12 +69,27 @@ def ngo_dashboard(
 ):
     ngo_id = _require_ngo_scope(user)
     metrics = dashboard_metrics(db, ngo_id)
+    staff_ids = [
+        uid
+        for (uid,) in db.query(User.id)
+        .filter(User.ngo_organization_id == ngo_id, User.role.in_([UserRole.ngo, UserRole.admin]))
+        .all()
+    ]
     recent_logs = (
         db.query(AuditLog)
+        .filter(AuditLog.actor_id.in_(staff_ids))
         .order_by(AuditLog.created_at.desc())
         .limit(15)
         .all()
+        if staff_ids
+        else []
     )
+    workers = worker_profiles_for_ngo(db, ngo_id)
+    wids = [w.id for w in workers]
+    complaints = db.query(Complaint).filter(Complaint.worker_id.in_(wids)).all() if wids else []
+    states = [followup_state(c) for c in complaints]
+    metrics["followups_overdue"] = sum(1 for s in states if s["overdue"] and s["stage"] != "draft")
+    metrics["followups_due_7d"] = sum(1 for s in states if not s["overdue"] and s["days_left"] <= 7 and s["stage"] != "draft")
     return {
         "ngo_id": ngo_id,
         "metrics": metrics,
@@ -154,6 +175,7 @@ def ngo_complaints(
         w = by_worker.get(c.worker_id)
         u = users.get(w.user_id) if w else None
         preview = (c.draft_md or "")[:280]
+        lic, agency_name = complaint_agency(c)
         cards.append(
             {
                 "id": c.id,
@@ -164,6 +186,9 @@ def ngo_complaints(
                 "channel": c.channel,
                 "preview": preview,
                 "ngo_notes": c.ngo_notes,
+                "agency_name": agency_name,
+                "agency_license": lic,
+                "followup": followup_state(c),
                 "created_at": c.created_at.isoformat(),
                 "updated_at": c.updated_at.isoformat() if c.updated_at else None,
             }
@@ -218,6 +243,10 @@ def ngo_case_detail(
                 "draft_md": c.draft_md,
                 "ngo_notes": c.ngo_notes,
                 "action_log": c.action_log,
+                "agency_name": complaint_agency(c)[1],
+                "agency_license": complaint_agency(c)[0],
+                "followup": followup_state(c),
+                "latest_followup_letter": ((c.meta or {}).get("followup_letters") or [None])[-1],
                 "created_at": c.created_at.isoformat(),
             }
             for c in complaints
@@ -231,13 +260,7 @@ def ngo_case_detail(
     }
 
 
-@router.post("/complaints/{complaint_id}/review")
-def review_complaint(
-    complaint_id: str,
-    body: ComplaintAction,
-    user: Annotated[User, Depends(require_roles(UserRole.ngo, UserRole.admin))],
-    db: Annotated[Session, Depends(get_db)],
-):
+def _ngo_complaint(db: Session, user: User, complaint_id: str) -> Complaint:
     ngo_id = _require_ngo_scope(user)
     c = db.get(Complaint, complaint_id)
     if not c:
@@ -246,6 +269,54 @@ def review_complaint(
     wuser = db.get(User, wp.user_id) if wp else None
     if not wuser or wuser.ngo_organization_id != ngo_id:
         raise HTTPException(403, "Complaint not in your NGO")
+    return c
+
+
+@router.get("/agencies")
+def ngo_agencies(
+    user: Annotated[User, Depends(require_roles(UserRole.ngo, UserRole.admin))],
+    db: Annotated[Session, Depends(get_db)],
+):
+    ngo_id = _require_ngo_scope(user)
+    return {"agencies": top_agencies(db, ngo_id=ngo_id)}
+
+
+@router.post("/complaints/{complaint_id}/followup-letter")
+def ngo_followup_letter(
+    complaint_id: str,
+    body: FollowupLetterBody,
+    user: Annotated[User, Depends(require_roles(UserRole.ngo, UserRole.admin))],
+    db: Annotated[Session, Depends(get_db)],
+):
+    c = _ngo_complaint(db, user, complaint_id)
+    out = draft_followup_letter(db, c, bn=body.lang != "en")
+    log_audit(db, user.id, "followup_letter", complaint_id)
+    return out
+
+
+@router.get("/complaints/{complaint_id}/pack")
+def ngo_complaint_pack(
+    complaint_id: str,
+    user: Annotated[User, Depends(require_roles(UserRole.ngo, UserRole.admin))],
+    db: Annotated[Session, Depends(get_db)],
+):
+    c = _ngo_complaint(db, user, complaint_id)
+    log_audit(db, user.id, "download_pack", complaint_id)
+    return Response(
+        content=build_complaint_pack(db, c),
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="complaint-{c.id[:8]}.zip"'},
+    )
+
+
+@router.post("/complaints/{complaint_id}/review")
+def review_complaint(
+    complaint_id: str,
+    body: ComplaintAction,
+    user: Annotated[User, Depends(require_roles(UserRole.ngo, UserRole.admin))],
+    db: Annotated[Session, Depends(get_db)],
+):
+    c = _ngo_complaint(db, user, complaint_id)
 
     log = list(c.action_log or [])
     if body.draft_md is not None:

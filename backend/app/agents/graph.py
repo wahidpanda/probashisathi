@@ -7,6 +7,7 @@ from app.agents.nodes.comparator import comparator_node
 from app.agents.nodes.complaint import complaint_node
 from app.agents.nodes.emergency import emergency_node
 from app.agents.nodes.explainer import explainer_node
+from app.agents.nodes.fair_cost import fair_cost_node
 from app.agents.nodes.law_qa import law_qa_node
 from app.agents.nodes.intake import intake_node
 from app.agents.nodes.offer_screen import offer_screen_node
@@ -17,6 +18,8 @@ def route_intent(state: GraphState) -> str:
     intent = state.get("intent") or "question"
     if intent == "emergency":
         return "emergency"
+    if intent == "fair_cost":
+        return "fair_cost"
     if intent == "offer_screen":
         return "offer_screen"
     if intent == "checkin":
@@ -47,10 +50,12 @@ def build_graph():
     g.add_node("emergency", emergency_node)
     g.add_node("explainer", explainer_node)
     g.add_node("law_qa", law_qa_node)
+    g.add_node("fair_cost", fair_cost_node)
 
     g.set_entry_point("intake")
     g.add_conditional_edges("intake", route_intent, {
         "emergency": "emergency",
+        "fair_cost": "fair_cost",
         "offer_screen": "offer_screen",
         "checkin": "checkin",
         "complaint": "complaint",
@@ -69,6 +74,7 @@ def build_graph():
     g.add_edge("emergency", END)
     g.add_edge("explainer", END)
     g.add_edge("law_qa", END)
+    g.add_edge("fair_cost", END)
     return g.compile()
 
 

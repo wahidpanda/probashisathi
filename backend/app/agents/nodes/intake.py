@@ -3,6 +3,8 @@ import re
 
 from app.agents.state import GraphState
 from app.media.asr import transcribe_audio
+from app.services.agency import extract_license
+from app.services.fair_cost import is_fair_cost_query
 
 
 INTENT_PATTERNS: list[tuple[str, str]] = [
@@ -17,6 +19,10 @@ INTENT_PATTERNS: list[tuple[str, str]] = [
 
 def classify_intent(text: str) -> str:
     lower = text.lower()
+    if re.search(INTENT_PATTERNS[0][0], lower, re.I):
+        return "emergency"
+    if is_fair_cost_query(text) or (extract_license(text) and not re.search(r"অভিযোগ|complaint", lower)):
+        return "fair_cost"
     for pattern, intent in INTENT_PATTERNS:
         if re.search(pattern, lower, re.I):
             return intent

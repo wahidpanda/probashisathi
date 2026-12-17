@@ -13,8 +13,8 @@ type Msg = {
   refs?: { id: string; source?: string; title?: string }[];
 };
 
-const PROMPTS_BN = ["এজেন্সি ৫ লাখ টাকা চাইছে — এটা কি বৈধ?", "৩ মাস বেতন পাইনি, কী করব?", "মালিক পাসপোর্ট রেখে দিয়েছে", "চুক্তিতে কী কী থাকা উচিত?"];
-const PROMPTS_EN = ["Agency wants 5 lakh — is that legal?", "Unpaid for 3 months, what do I do?", "Employer kept my passport", "What must a contract include?"];
+const PROMPTS_BN = ["সৌদি যেতে এজেন্সি ৫ লাখ টাকা চাইছে — এটা কি বৈধ?", "৩ মাস বেতন পাইনি, কী করব?", "মালিক পাসপোর্ট রেখে দিয়েছে", "চুক্তিতে কী কী থাকা উচিত?"];
+const PROMPTS_EN = ["Agency wants 5 lakh for Saudi — is that legal?", "Unpaid for 3 months, what do I do?", "Employer kept my passport", "What must a contract include?"];
 const EMERGENCY_BN = ["আমি বিপদে আছি, সাহায্য দরকার", "মালিক আমাকে আটকে রেখেছে", "দূতাবাসের নম্বর দিন"];
 const EMERGENCY_EN = ["I'm in danger, need help", "Employer is confining me", "Give me the embassy number"];
 

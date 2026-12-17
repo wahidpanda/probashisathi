@@ -1,17 +1,23 @@
 from datetime import datetime, timezone
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
 from app.db.models import Complaint, ComplaintStatus, User
 from app.db.session import get_db
+from app.services.agency import complaint_agency, normalize_license
 from app.services.auth import ensure_worker_profile
 from app.services.complaint_templates import LEGAL_NOTICE_BN, LEGAL_NOTICE_EN, TEMPLATES
+from app.services.followup import build_complaint_pack, draft_followup_letter, followup_state
 
 router = APIRouter()
+
+
+class FollowupLetterRequest(BaseModel):
+    lang: str = "bn"
 
 
 class ComplaintUpdate(BaseModel):
@@ -25,6 +31,8 @@ class ComplaintCreate(BaseModel):
     evidence_ids: list[str] = Field(default_factory=list)
     submit_for_review: bool = False
     legal_ack: bool = False
+    agency_name: str | None = Field(default=None, max_length=160)
+    agency_license: str | None = Field(default=None, max_length=32)
 
 
 class ComplaintPatch(BaseModel):
@@ -32,10 +40,21 @@ class ComplaintPatch(BaseModel):
     channel: str | None = None
     evidence_ids: list[str] | None = None
     submit_for_review: bool = False
+    agency_name: str | None = Field(default=None, max_length=160)
+    agency_license: str | None = Field(default=None, max_length=32)
+
+
+def _apply_agency(meta: dict[str, Any], name: str | None, license_raw: str | None) -> None:
+    if name is not None:
+        meta["agency_name"] = name.strip() or None
+    if license_raw is not None:
+        meta["agency_license"] = normalize_license(license_raw) if license_raw.strip() else None
 
 
 def _serialize(c: Complaint) -> dict[str, Any]:
     meta = c.meta or {}
+    lic, agency_name = complaint_agency(c)
+    letters = meta.get("followup_letters") or []
     return {
         "id": c.id,
         "status": c.status.value,
@@ -43,9 +62,22 @@ def _serialize(c: Complaint) -> dict[str, Any]:
         "draft_md": c.draft_md,
         "template_key": meta.get("template_key"),
         "evidence_ids": meta.get("evidence_ids") or [],
+        "agency_name": agency_name,
+        "agency_license": lic,
+        "ngo_notes": c.ngo_notes,
+        "followup": followup_state(c),
+        "latest_followup_letter": letters[-1] if letters else None,
         "created_at": c.created_at.isoformat() if c.created_at else None,
         "updated_at": c.updated_at.isoformat() if getattr(c, "updated_at", None) else None,
     }
+
+
+def _own_complaint(db: Session, user: User, complaint_id: str) -> Complaint:
+    worker = ensure_worker_profile(db, user)
+    c = db.get(Complaint, complaint_id)
+    if not c or c.worker_id != worker.id:
+        raise HTTPException(404, "Not found")
+    return c
 
 
 @router.get("/templates")
@@ -79,16 +111,21 @@ def create_complaint(
         raise HTTPException(400, "You must acknowledge the legal notice before filing")
     worker = ensure_worker_profile(db, user)
     status = ComplaintStatus.pending_review if body.submit_for_review else ComplaintStatus.draft
+    now = datetime.now(timezone.utc).isoformat()
+    meta: dict[str, Any] = {
+        "template_key": body.template_key,
+        "evidence_ids": body.evidence_ids,
+        "legal_ack_at": now,
+    }
+    if body.submit_for_review:
+        meta["sent_for_review_at"] = now
+    _apply_agency(meta, body.agency_name, body.agency_license)
     c = Complaint(
         worker_id=worker.id,
         channel=body.channel,
         draft_md=body.draft_md.strip(),
         status=status,
-        meta={
-            "template_key": body.template_key,
-            "evidence_ids": body.evidence_ids,
-            "legal_ack_at": datetime.now(timezone.utc).isoformat(),
-        },
+        meta=meta,
     )
     db.add(c)
     db.commit()
@@ -103,10 +140,7 @@ def update_complaint(
     user: Annotated[User, Depends(get_current_user)],
     db: Annotated[Session, Depends(get_db)],
 ):
-    worker = ensure_worker_profile(db, user)
-    c = db.get(Complaint, complaint_id)
-    if not c or c.worker_id != worker.id:
-        raise HTTPException(404, "Not found")
+    c = _own_complaint(db, user, complaint_id)
     if c.status not in (ComplaintStatus.draft, ComplaintStatus.pending_review):
         raise HTTPException(400, "Cannot edit after NGO review")
     if body.draft_md is not None:
@@ -118,13 +152,43 @@ def update_complaint(
     meta = dict(c.meta or {})
     if body.evidence_ids is not None:
         meta["evidence_ids"] = body.evidence_ids
-    c.meta = meta
-    if body.submit_for_review:
+    _apply_agency(meta, body.agency_name, body.agency_license)
+    if body.submit_for_review and c.status != ComplaintStatus.pending_review:
         c.status = ComplaintStatus.pending_review
+        meta["sent_for_review_at"] = datetime.now(timezone.utc).isoformat()
+    c.meta = meta
     c.updated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(c)
     return _serialize(c)
+
+
+@router.post("/{complaint_id}/followup-letter")
+def complaint_followup_letter(
+    complaint_id: str,
+    body: FollowupLetterRequest,
+    user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    c = _own_complaint(db, user, complaint_id)
+    if c.status == ComplaintStatus.draft:
+        raise HTTPException(400, "Send the complaint first")
+    return draft_followup_letter(db, c, bn=body.lang != "en")
+
+
+@router.get("/{complaint_id}/pack")
+def complaint_pack(
+    complaint_id: str,
+    user: Annotated[User, Depends(get_current_user)],
+    db: Annotated[Session, Depends(get_db)],
+):
+    c = _own_complaint(db, user, complaint_id)
+    data = build_complaint_pack(db, c)
+    return Response(
+        content=data,
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="complaint-{c.id[:8]}.zip"'},
+    )
 
 
 @router.post("/{complaint_id}/approve")

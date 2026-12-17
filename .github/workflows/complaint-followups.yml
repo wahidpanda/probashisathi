@@ -1,0 +1,21 @@
+name: Complaint follow-ups
+
+on:
+  schedule:
+    # 03:00 UTC = 09:00 Bangladesh time
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake API
+        run: curl -fsS --max-time 90 https://probashisathi-api.onrender.com/health || true
+      - name: Send overdue reminders
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl -fsS --max-time 120 -X POST \
+            -H "X-Cron-Secret: $CRON_SECRET" \
+            https://probashisathi-api.onrender.com/internal/followups/run

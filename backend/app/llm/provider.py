@@ -35,19 +35,29 @@ class LLMProvider:
             return ["openrouter", "gemini", "groq"]
         return ["gemini", "groq", "openrouter"]
 
-    def _build_openrouter(self) -> BaseChatModel | None:
-        if not self.settings.openrouter_api_key:
-            return None
+    def _openrouter_chain(self, primary: str) -> list[str]:
+        fallbacks = [m.strip() for m in self.settings.openrouter_fallback_models.split(",") if m.strip()]
+        return [primary, *[m for m in fallbacks if m != primary]][:3]
+
+    def _openrouter_client(self, primary: str) -> ChatOpenAI:
         headers: dict[str, str] = {"X-Title": "ProbashiSathi"}
         if self.settings.frontend_url:
             headers["HTTP-Referer"] = self.settings.frontend_url
         return ChatOpenAI(
-            model=self.settings.openrouter_model,
+            model=primary,
             api_key=self.settings.openrouter_api_key,
             base_url=self.settings.openrouter_base_url,
             temperature=0.2,
+            timeout=self.settings.llm_timeout_seconds,
+            max_retries=0,
             default_headers=headers,
+            extra_body={"models": self._openrouter_chain(primary), "provider": {"sort": "latency"}},
         )
+
+    def _build_openrouter(self) -> BaseChatModel | None:
+        if not self.settings.openrouter_api_key:
+            return None
+        return self._openrouter_client(self.settings.openrouter_model)
 
     def _build_gemini(self) -> BaseChatModel | None:
         if not self.settings.google_api_key:
@@ -96,20 +106,23 @@ class LLMProvider:
             llm = self._get(name)
             if llm is None:
                 continue
-            if fast and name == "openrouter" and self.settings.openrouter_model_fast:
-                llm = ChatOpenAI(
-                    model=self.settings.openrouter_model_fast,
-                    api_key=self.settings.openrouter_api_key,
-                    base_url=self.settings.openrouter_base_url,
-                    temperature=0.2,
-                    default_headers={"X-Title": "ProbashiSathi"},
-                )
-            try:
-                resp = llm.invoke(messages)
-                return str(resp.content)
-            except Exception as e:
-                logger.warning("LLM %s failed: %s", name, e)
-                last_err = e
+            attempts: list[BaseChatModel] = [llm]
+            if name == "openrouter":
+                if fast and self.settings.openrouter_model_fast:
+                    attempts = [self._openrouter_client(self.settings.openrouter_model_fast)]
+                chain = self._openrouter_chain(self.settings.openrouter_model)
+                if len(chain) > 1:
+                    attempts.append(self._openrouter_client(chain[-1]))
+            for attempt in attempts:
+                try:
+                    resp = attempt.invoke(messages)
+                    content = str(resp.content or "").strip()
+                    if not content:
+                        raise ValueError(f"{name} returned an empty response")
+                    return content
+                except Exception as e:
+                    logger.warning("LLM %s failed: %s", name, e)
+                    last_err = e
         if last_err:
             raise last_err
         raise RuntimeError(

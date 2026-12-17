@@ -19,7 +19,7 @@ export default function HubPage() {
     if (me?.needs_ngo_selection) router.replace("/onboarding/ngo");
   }, [me, router]);
 
-  const services = NAV_ITEMS.filter((n) => n.href !== "/hub");
+  const services = NAV_ITEMS.filter((n) => n.href !== "/hub" && n.href !== "/account");
 
   return (
     <div className="space-y-6">

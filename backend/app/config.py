@@ -26,9 +26,12 @@ class Settings(BaseSettings):
     # openrouter | gemini | groq | auto (openrouter if key set, else gemini)
     llm_provider: str = "auto"
     openrouter_api_key: str = ""
-    openrouter_model: str = "meta-llama/llama-3.3-70b-instruct"
-    """Faster/cheaper model for Telegram and quick replies (optional)."""
-    openrouter_model_fast: str = "google/gemini-2.0-flash-001"
+    openrouter_model: str = "google/gemma-4-31b-it:free"
+    """Comma-separated OpenRouter fallbacks tried server-side when the primary is rate-limited (max 2)."""
+    openrouter_fallback_models: str = "meta-llama/llama-3.3-70b-instruct"
+    """Faster/cheaper model for Telegram and quick replies (optional; empty = same chain)."""
+    openrouter_model_fast: str = ""
+    llm_timeout_seconds: float = 30.0
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
     google_api_key: str = ""
     gemini_model: str = "gemini-2.0-flash"
@@ -48,6 +51,9 @@ class Settings(BaseSettings):
     jwt_expire_minutes: int = 10080
 
     sentry_dsn: str = ""
+
+    """Shared secret for scheduled jobs (GitHub Actions cron → /internal/*)."""
+    cron_secret: str = ""
 
 
 @lru_cache
